@@ -1,0 +1,10 @@
+name = "slaktforskning"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGIN = "https://granqvistsanna-web.github.io"
+AGENT_ID = "fylls i efter setup.mjs"
+ENVIRONMENT_ID = "fylls i efter setup.mjs"
+# Hemligheter (inte här): npx wrangler secret put ANTHROPIC_API_KEY  och  npx wrangler secret put PASSWORD

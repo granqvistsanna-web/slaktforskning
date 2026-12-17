@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Släktforskning</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg:#f6f3ec; --ink:#23201b; --muted:#6f6858; --line:#ddd6c6; --card:#fffdf8; --accent:#7a4b2a; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 ui-sans-serif, system-ui, sans-serif }
+  main { max-width:760px; margin:0 auto; padding:48px 20px 96px }
+  h1, h2, h3 { font-family:"Iowan Old Style", Georgia, serif; font-weight:600; line-height:1.2 }
+  h1 { font-size:40px; margin:0 0 6px }
+  .lead { color:var(--muted); margin:0 0 32px }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:20px }
+  label { display:block; font-size:14px; color:var(--muted); margin:0 0 6px }
+  textarea, input, select { width:100%; font:inherit; color:inherit; background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 12px }
+  textarea { min-height:120px; resize:vertical }
+  textarea:focus, input:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+  .row { display:flex; gap:12px; align-items:end; margin-top:14px }
+  .row > div { flex:1 }
+  button { font:inherit; border:0; border-radius:8px; padding:10px 18px; background:var(--ink); color:#fff; cursor:pointer }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line) }
+  button:disabled { opacity:.5; cursor:default }
+  .status { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:14px; color:var(--muted) }
+  ol.log { list-style:none; padding:0; margin:16px 0 0; max-height:340px; overflow:auto; font-size:14px }
+  ol.log li { padding:6px 0; border-top:1px solid var(--line); overflow-wrap:anywhere }
+  ol.log b { display:inline-block; min-width:92px; color:var(--accent); font-weight:600 }
+  .runs button { display:block; width:100%; text-align:left; background:none; color:inherit; padding:8px 0; border-top:1px solid var(--line); border-radius:0 }
+  .runs small { color:var(--muted) }
+  .report table { border-collapse:collapse; width:100%; font-size:14px; display:block; overflow-x:auto }
+  .report th, .report td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top }
+  .report a { color:var(--accent) }
+  .error { color:#a02b1f }
+  [hidden] { display:none !important }
+</style>
+</head>
+<body>
+<main>
+  <h1>Släktforskning</h1>
+  <p class="lead">Skriv vem du vill veta mer om. En agent söker i öppna källor på egen hand och skriver en rapport med källor.</p>
+
+  <form class="card" id="start">
+    <label for="question">Vem eller vad ska agenten forska om?</label>
+    <textarea id="question" required placeholder="Till exempel: Anders Persson, född omkring 1823 i Tuna socken, Kalmar län. Gift med Stina Jonsdotter. Hitta hans föräldrar och så många generationer bakåt som möjligt."></textarea>
+    <div class="row">
+      <div>
+        <label for="budget">Högsta kostnad för körningen</label>
+        <select id="budget">
+          <option value="2">2 USD</option>
+          <option value="5" selected>5 USD</option>
+          <option value="10">10 USD</option>
+          <option value="20">20 USD</option>
+        </select>
+      </div>
+      <div>
+        <label for="password">Lösenord</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button>Starta</button>
+    </div>
+    <p class="error" id="startError" hidden></p>
+  </form>
+
+  <section class="card" id="run" hidden>
+    <h2 id="runTitle"></h2>
+    <div class="status"><span id="runStatus"></span><span id="runCost"></span></div>
+    <ol class="log" id="log"></ol>
+  </section>
+
+  <section class="card report" id="report" hidden>
+    <div class="row" style="margin:0 0 8px"><div></div><button class="ghost" id="download">Ladda ner rapport.md</button></div>
+    <div id="reportBody"></div>
+  </section>
+
+  <section class="card runs" id="runs" hidden>
+    <h3 style="margin-top:0">Tidigare körningar</h3>
+    <div id="runList"></div>
+  </section>
+</main>
+
+<script type="module">
+import { marked } from "https://esm.sh/marked@15";
+import DOMPurify from "https://esm.sh/dompurify@3";
+
+const API = new URLSearchParams(location.search).get("api") || "https://slaktforskning.granqvistsanna.workers.dev";
+const $ = (id) => document.getElementById(id);
+const runs = JSON.parse(localStorage.getItem("runs") || "[]");
+$("password").value = localStorage.getItem("password") || "";
+
+let timer, reportText = "";
+
+async function api(path, options = {}) {
+  const res = await fetch(API + path, {
+    ...options,
+    headers: { Authorization: `Bearer ${$("password").value}`, "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Fel ${res.status}`);
+  return res.headers.get("Content-Type").includes("json") ? res.json() : res.text();
+}
+
+const LABELS = { search: "Söker", read: "Läser", message: "Agenten", grade: "Granskning" };
+const STATES = {
+  running: "Forskar …", rescheduling: "Startar om …", terminated: "Avslutad",
+  end_turn: "Klar", budget_reached: "Stoppad: kostnadstaket nått", retries_exhausted: "Stoppad efter fel", refusal: "Agenten avböjde",
+};
+
+async function poll(id) {
+  clearTimeout(timer);
+  try {
+    const s = await api(`/session/${id}`);
+    $("runStatus").textContent = STATES[s.status === "idle" ? s.stop : s.status] || s.status;
+    $("runCost").textContent = `Kostnad hittills: ${s.cost.toFixed(2)} USD`;
+    $("log").replaceChildren(...s.log.map(({ kind, text }) => {
+      const li = document.createElement("li");
+      li.append(Object.assign(document.createElement("b"), { textContent: LABELS[kind] }), " ", text || "");
+      return li;
+    }));
+    $("log").scrollTop = $("log").scrollHeight;
+    if (s.status === "idle" && s.stop) return showReport(id);
+    timer = setTimeout(() => poll(id), 5000);
+  } catch (err) {
+    $("runStatus").textContent = err.message;
+    timer = setTimeout(() => poll(id), 15000);
+  }
+}
+
+async function showReport(id, tries = 3) {
+  try {
+    reportText = await api(`/report/${id}`);
+    $("reportBody").innerHTML = DOMPurify.sanitize(marked.parse(reportText));
+    $("reportBody").querySelectorAll("a").forEach((a) => Object.assign(a, { target: "_blank", rel: "noopener" }));
+    $("report").hidden = false;
+  } catch {
+    // Filen syns i listan några sekunder efter att agenten blivit klar.
+    if (tries > 1) setTimeout(() => showReport(id, tries - 1), 4000);
+  }
+}
+
+function open(run) {
+  $("run").hidden = false;
+  $("report").hidden = true;
+  $("runTitle").textContent = run.question;
+  $("log").replaceChildren();
+  poll(run.id);
+}
+
+function renderRuns() {
+  $("runs").hidden = !runs.length;
+  $("runList").replaceChildren(...runs.map((run) => {
+    const b = document.createElement("button");
+    b.append(run.question.slice(0, 90), document.createElement("br"),
+      Object.assign(document.createElement("small"), { textContent: new Date(run.date).toLocaleString("sv-SE") }));
+    b.onclick = () => open(run);
+    return b;
+  }));
+}
+
+$("start").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = e.submitter;
+  btn.disabled = true;
+  $("startError").hidden = true;
+  localStorage.setItem("password", $("password").value);
+  try {
+    const question = $("question").value.trim();
+    const { id } = await api("/start", { method: "POST", body: JSON.stringify({ question, budgetUsd: $("budget").value }) });
+    const run = { id, question, date: Date.now() };
+    runs.unshift(run);
+    localStorage.setItem("runs", JSON.stringify(runs));
+    renderRuns();
+    open(run);
+  } catch (err) {
+    $("startError").textContent = err.message;
+    $("startError").hidden = false;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$("download").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([reportText], { type: "text/markdown" }));
+  a.download = "rapport.md";
+  a.click();
+};
+
+renderRuns();
+</script>
+</body>
+</html>

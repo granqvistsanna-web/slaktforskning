@@ -1,0 +1,25 @@
+# Släktforskning
+
+En agent på Claude Managed Agents som släktforskar på egen hand i öppna källor och skriver en rapport med källor.
+
+- `agent/prompt.md`: agentens instruktioner.
+- `worker/setup.mjs`: skapar agenten och miljön (vilka sajter den når). Kör igen efter ändringar.
+- `worker/src/index.js`: Cloudflare Worker som håller API-nyckeln och lösenordet.
+- `docs/index.html`: sidan (GitHub Pages från `docs/`).
+
+## Kom igång
+
+```bash
+cd worker && npm install
+ANTHROPIC_API_KEY=sk-ant-... node setup.mjs        # skriver ut AGENT_ID och ENVIRONMENT_ID
+```
+
+Lägg in ID:na i `worker/wrangler.toml`, och sedan:
+
+```bash
+npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put PASSWORD
+npx wrangler deploy
+```
+
+Varje körning har ett kostnadstak (1–50 USD) som väljs på sidan.
