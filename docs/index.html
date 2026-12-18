@@ -161,7 +161,7 @@
   <form class="panel login" id="login" hidden>
     <div class="label">Släktboken är privat</div>
     <h2 style="margin:8px 0 4px">Logga in</h2>
-    <input id="password" type="password" autocomplete="current-password" placeholder="Lösenord" required>
+    <input id="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Lösenord" required>
     <button class="btn primary">Öppna släktboken</button>
     <p class="error" id="loginError" hidden></p>
   </form>
@@ -256,7 +256,7 @@ const SAKERHET = { verifierad: "Verifierad i originalkälla", stark: "Starkt san
 const STATES = { running: "Forskar …", rescheduling: "Startar om …", terminated: "Avslutad", end_turn: "Klar", budget_reached: "Stoppad vid kostnadstaket", retries_exhausted: "Stoppad efter fel", refusal: "Agenten avböjde" };
 
 let book = { root: null, persons: {}, runs: [] };
-let selected = null, focus = null, showAll = false, reportText = "", timer;
+let selected = null, focus = null, showAll = false, reportText = "", timer, typed = false;
 const open = new Map();
 
 // Liten hjälpare: h("div", {class: "x"}, "text", barn …). Text sätts alltid som text, aldrig som HTML.
@@ -273,7 +273,7 @@ function h(tag, attrs = {}, ...kids) {
 
 async function api(path, options = {}) {
   const res = await fetch(API + path, { ...options, headers: { Authorization: `Bearer ${localStorage.getItem("password")}`, "Content-Type": "application/json" } });
-  if (res.status === 401) { showLogin("Fel lösenord"); throw new Error("Fel lösenord"); }
+  if (res.status === 401) { localStorage.removeItem("password"); showLogin(typed ? "Fel lösenord. Det skiljer på stora och små bokstäver." : null); throw new Error("Fel lösenord"); }
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Fel ${res.status}`);
   return res.headers.get("Content-Type")?.includes("json") ? res.json() : res.text();
 }
@@ -563,7 +563,8 @@ function showLogin(message) {
 }
 $("login").onsubmit = async (e) => {
   e.preventDefault();
-  localStorage.setItem("password", $("password").value);
+  typed = true;
+  localStorage.setItem("password", $("password").value.trim());
   await start();
 };
 async function start() {
