@@ -335,7 +335,7 @@ function renderHeader() {
   const people = Object.values(book.persons);
   const root = P(book.root);
   const surname = root?.namn.split(" ").slice(-1)[0];
-  $("title").textContent = surname ? `Släkten ${surname}` : "Släktboken";
+  $("title").textContent = book.titel || (surname ? `Släkten ${surname}` : "Släktboken");
   $("statPersons").textContent = people.length;
   $("statGen").textContent = info.size ? Math.max(...[...info.values()].map((p) => p.length)) + 1 : 0;
   $("statVerified").textContent = people.filter((p) => p.sakerhet === "verifierad").length;
