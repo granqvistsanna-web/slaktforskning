@@ -29,10 +29,10 @@
   .seg button[aria-pressed="true"] { background:var(--thumb); color:var(--ink); box-shadow:var(--shadow-1) }
   @media (max-width:640px) { .topbar-in { gap:var(--s-4) } .mark span { display:none } }
 
-  .page { margin:0 auto; max-width:calc(var(--w-wide) + 2 * var(--gutter)); padding:0 max(var(--gutter), env(safe-area-inset-left, 0px)) 96px }
-  .intro { padding:var(--s-12) 0 var(--s-9); display:grid; gap:var(--s-4) }
-  .intro h1 { font-size:30px; line-height:1.08; letter-spacing:-.012em; text-wrap:balance }
-  .intro p { margin:0; font-size:16px; line-height:1.55; color:var(--ink-4) }
+  .page { margin:0 auto; padding:0 max(var(--gutter), env(safe-area-inset-left, 0px)) 96px }
+  .intro { padding:var(--s-9) 0 var(--s-7); display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-7) }
+  .intro h1 { font-size:26px; line-height:1.08; letter-spacing:-.012em; text-wrap:balance }
+  .intro p { margin:0; font-size:15px; line-height:1.55; color:var(--ink-4) }
   .intro b { font-weight:500; color:var(--ink) }
 
   /* Kontroller */
@@ -66,6 +66,8 @@
   .pad { padding:var(--s-9) }
   .split { display:grid; grid-template-columns:minmax(0,1fr) var(--side); gap:var(--panel-gap); align-items:start }
   @media (max-width:900px) { .split { grid-template-columns:1fr } }
+  #view-tree.wide { grid-template-columns:1fr }
+  #view-tree.wide aside { display:none }
   aside.stage { padding:var(--s-9); position:sticky; top:calc(var(--h-topbar) + 12px); max-height:calc(100vh - var(--h-topbar) - 24px); overflow:auto }
   aside h2 { font-size:26px; line-height:1.2; letter-spacing:-.01em; margin:var(--s-3) 0 var(--s-4) }
   aside section { border-top:1px solid var(--hairline); margin-top:var(--s-8); padding-top:var(--s-7) }
@@ -87,7 +89,10 @@
 
   /* Släktträd */
   .tree-head { display:flex; justify-content:space-between; align-items:center; gap:var(--s-6); padding:var(--s-6) var(--s-8); font-size:13px; color:var(--ink-4) }
-  .canvas { overflow:auto; height:620px; cursor:grab; padding:var(--s-11); margin:0 var(--s-4); border-radius:20px; background-color:var(--bg); background-image:radial-gradient(var(--rule) 1px, transparent 1px); background-size:18px 18px }
+  .canvas { overflow:auto; height:max(480px, calc(100svh - 280px)); cursor:grab; padding:var(--s-11); margin:0 var(--s-4); border-radius:20px; background-color:var(--bg); background-image:radial-gradient(var(--rule) 1px, transparent 1px); background-size:18px 18px }
+  .canvas > .branch { zoom:var(--z, 1) }
+  .tree-head .seg button { min-width:36px; font-variant-numeric:tabular-nums }
+  .tree-tools { display:flex; gap:var(--s-4); align-items:center }
   .canvas.drag { cursor:grabbing; user-select:none }
   .branch { display:flex; align-items:center; position:relative; width:max-content }
   .parents { display:flex; flex-direction:column; gap:var(--s-8); margin-left:56px; position:relative }
@@ -187,7 +192,11 @@
           <button class="btn quiet sm" id="expandAll">Visa alla led</button>
         </div>
         <div class="stage">
-          <div class="tree-head"><span>Dra för att panorera · + vid ett namn visar anor</span></div>
+          <div class="tree-head"><span>Dra för att panorera · nyp eller använd − och + för att zooma</span>
+            <span class="tree-tools">
+              <span class="seg"><button id="zoomOut" aria-label="Zooma ut">−</button><button id="zoomVal" aria-label="Återställ zoom">100%</button><button id="zoomIn" aria-label="Zooma in">+</button></span>
+              <button class="btn quiet sm" id="togglePanel">Dölj panel</button>
+            </span></div>
           <div class="canvas" id="canvas"></div>
           <div class="legend">
             <span><i class="dot verifierad"></i>Verifierad i originalkälla</span>
@@ -378,6 +387,22 @@ function renderTree() {
   c.addEventListener("pointerup", () => { start = null; c.classList.remove("drag"); });
 }
 
+// Zoom: knappar, och nyp eller ctrl + scroll i trädet.
+let zoom = 1;
+function setZoom(z) {
+  zoom = Math.min(1.5, Math.max(0.4, Math.round(z * 100) / 100));
+  $("canvas").style.setProperty("--z", zoom);
+  $("zoomVal").textContent = `${Math.round(zoom * 100)}%`;
+}
+$("zoomIn").onclick = () => setZoom(zoom + 0.1);
+$("zoomOut").onclick = () => setZoom(zoom - 0.1);
+$("zoomVal").onclick = () => setZoom(1);
+$("canvas").addEventListener("wheel", (e) => { if (e.ctrlKey) { e.preventDefault(); setZoom(zoom - e.deltaY * 0.01); } }, { passive: false });
+$("togglePanel").onclick = () => {
+  const wide = $("view-tree").classList.toggle("wide");
+  $("togglePanel").textContent = wide ? "Visa panel" : "Dölj panel";
+};
+
 // ---------- Detaljpanel ----------
 function renderDetail() {
   const panels = [$("detail"), ...document.querySelectorAll("[data-detail]")];
@@ -413,6 +438,7 @@ function renderDetail() {
 
 function select(id) {
   selected = id;
+  $("view-tree").classList.remove("wide"); $("togglePanel").textContent = "Dölj panel";
   renderDetail();
   if (!$("view-tree").hidden) renderTree();
 }
