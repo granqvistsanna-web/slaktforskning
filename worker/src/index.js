@@ -141,7 +141,9 @@ export default {
 
       return json({ error: "Okänd väg" }, 404);
     } catch (err) {
-      return json({ error: err.message }, err.status ?? 500);
+      // Fel från Anthropic får aldrig se ut som fel lösenord (401) på sidan.
+      const msg = err.status === 401 ? "Anthropic-nyckeln är ogiltig. Sätt ANTHROPIC_API_KEY igen." : err.message;
+      return json({ error: msg }, err.status ? 502 : 500);
     }
   },
 };
