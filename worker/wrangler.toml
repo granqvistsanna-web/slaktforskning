@@ -5,6 +5,6 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 ALLOWED_ORIGIN = "https://granqvistsanna-web.github.io"
-AGENT_ID = "fylls i efter setup.mjs"
-ENVIRONMENT_ID = "fylls i efter setup.mjs"
+AGENT_ID = "agent_01LYHSsgwNFYCXZqAzzQt5M5"
+ENVIRONMENT_ID = "env_01BD2vATnucuDoM8nywQ1QWP"
 # Hemligheter (inte här): npx wrangler secret put ANTHROPIC_API_KEY  och  npx wrangler secret put PASSWORD
