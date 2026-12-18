@@ -102,6 +102,8 @@ async function checkRun(env, id) {
   return { status: session.status, stop, done, cost, log, run };
 }
 
+const weekSpent = (book) => book.runs.filter((r) => r.auto && Date.now() - r.date < 7 * 864e5).reduce((sum, r) => sum + (r.cost ?? r.budget), 0);
+
 // Nattjobbet: läser in klara körningar, och startar sedan nästa lucka om veckans tak tillåter.
 async function night(env) {
   for (const r of (await load(env)).runs.filter((r) => !r.merged)) {
@@ -117,7 +119,7 @@ async function night(env) {
   }
   const book = await load(env);
   if (book.runs.some((r) => !r.merged)) return "en körning pågår redan";
-  const spent = book.runs.filter((r) => r.auto && Date.now() - r.date < 7 * 864e5).reduce((sum, r) => sum + (r.cost ?? r.budget), 0);
+  const spent = weekSpent(book);
   const dollars = Math.min(NIGHT_RUN_USD, Math.floor(WEEKLY_USD - spent));
   if (dollars < 2) return `veckans tak nått (${spent.toFixed(2)} USD)`;
   const p = nextGap(book);
@@ -149,7 +151,10 @@ export default {
     const [, route, id] = new URL(req.url).pathname.split("/").map(decodeURIComponent);
 
     try {
-      if (req.method === "GET" && route === "book") return json(await load(env));
+      if (req.method === "GET" && route === "book") {
+        const book = await load(env);
+        return json({ ...book, night: { next: nextGap(book)?.id ?? null, spent: weekSpent(book), limit: WEEKLY_USD } });
+      }
 
       if (req.method === "POST" && route === "root" && id) {
         const book = await load(env);

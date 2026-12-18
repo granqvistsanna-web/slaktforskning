@@ -155,6 +155,43 @@
   .report td, .report th { border:1px solid var(--hairline) }
   .error { color:var(--ember) }
 
+  /* Status i toppbaren */
+  .live { margin-left:auto; height:32px; padding:0 14px; border:0; border-radius:var(--r-pill); background:var(--wash); color:var(--ink); font:500 13px/1 var(--font-ui); display:inline-flex; align-items:center; gap:var(--s-4); cursor:pointer; white-space:nowrap; transition:background var(--t-color), scale var(--t-press) var(--spring-soft) }
+  .live:hover { background:var(--wash-2) }
+  .live:active { scale:var(--press-chip) }
+  .live i { width:7px; height:7px; border-radius:50%; background:var(--ok); animation:pulse 1.6s ease-in-out infinite }
+  @keyframes pulse { 50% { opacity:.3 } }
+
+  /* Förslag under Forskning */
+  .suggest { display:flex; flex-wrap:wrap; gap:var(--s-3); margin:var(--s-4) 0 var(--s-7) }
+  .chip { height:var(--h-chip); padding:0 14px; border:0; border-radius:var(--r-pill); background:var(--wash); color:var(--ink-2); font:500 13px/1 var(--font-ui); cursor:pointer; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; transition:background var(--t-color), color var(--t-color), scale var(--t-press) var(--spring-soft) }
+  .chip:hover { background:var(--wash-2); color:var(--ink) }
+  .chip:active { scale:var(--press-chip) }
+  .night { display:grid; gap:var(--s-3); margin-bottom:var(--s-8); padding-bottom:var(--s-8); border-bottom:1px solid var(--hairline) }
+  .night strong { font-weight:500; color:var(--ink) }
+  .meter { height:6px; border-radius:var(--r-pill); background:var(--wash); overflow:hidden }
+  .meter i { display:block; height:100%; border-radius:inherit; background:var(--ink) }
+
+  /* Telefon: panelen blir ett ark nerifrån, verktygen radbryts */
+  .toolbar .field { flex:1 1 220px; min-width:0 }
+  .sheet-close { display:none }
+  @media (max-width:900px) {
+    aside.stage { position:fixed; left:8px; right:8px; bottom:8px; top:auto; max-height:72svh; z-index:40; background:var(--elev); box-shadow:var(--float); translate:0 calc(100% + 16px); transition:translate var(--t-open) var(--settle) }
+    aside.stage.open { translate:0 0 }
+    .sheet-close { display:grid; place-items:center; position:absolute; top:14px; right:14px; width:var(--h-nav); height:var(--h-nav); border:0; border-radius:50%; background:var(--wash); color:var(--ink); font-size:18px; cursor:pointer }
+    #togglePanel { display:none }
+  }
+  @media (max-width:640px) {
+    .tree-head > span:first-child { display:none }
+    .tree-head { justify-content:flex-end }
+    .canvas { height:max(420px, calc(100svh - 230px)); padding:var(--s-9) }
+    .hide-sm { display:none }
+    td .sub { display:block }
+    .intro { padding:var(--s-8) 0 var(--s-6) }
+    .live span { display:none }
+  }
+  td .sub { display:none; font-size:12.5px; color:var(--ink-4); margin-top:2px }
+
   /* Inloggning */
   .login { max-width:400px; margin:var(--s-13) auto; padding:var(--s-10); display:grid; gap:var(--s-6) }
   .login h2 { font-size:26px }
@@ -172,6 +209,7 @@
       <button data-view="sources" aria-pressed="false">Källor</button>
       <button data-view="research" aria-pressed="false">Forskning</button>
     </nav>
+    <button class="live" id="live" hidden><i></i><span>Forskar</span></button>
   </div>
 </header>
 
@@ -221,7 +259,7 @@
         <div class="toolbar"><label class="field"><input id="peopleSearch" placeholder="Filtrera på namn, ort eller årtal …"></label></div>
         <div class="stage table-wrap">
           <table>
-            <thead><tr><th>Namn</th><th>Född</th><th>Död</th><th>Led</th><th>Säkerhet</th></tr></thead>
+            <thead><tr><th>Namn</th><th class="hide-sm">Född</th><th class="hide-sm">Död</th><th class="hide-sm">Led</th><th>Säkerhet</th></tr></thead>
             <tbody id="peopleRows"></tbody>
           </table>
         </div>
@@ -239,6 +277,7 @@
           <div class="micro">Nytt forskningsuppdrag</div>
           <h2 style="margin:8px 0 6px">Vad ska agenten ta reda på?</h2>
           <p class="muted" style="margin:0 0 14px">Agenten läser släktboken först, söker i öppna källor på egen hand och lägger in det den hittar med källa och säkerhet.</p>
+          <div class="suggest" id="suggest"></div>
           <textarea id="question" required placeholder="Till exempel: Hitta föräldrarna till Anders Persson, född omkring 1823 i Tuna socken, och gå så många generationer bakåt som möjligt."></textarea>
           <div class="row">
             <div>
@@ -265,8 +304,8 @@
         </div>
       </div>
       <div class="stage pad runs">
+        <div class="night" id="night"></div>
         <div class="micro">Forskningslogg</div>
-        <p class="muted small" style="margin:4px 0 0">Varje natt forskar agenten vidare på nästa lucka i trädet, högst 20 USD i veckan.</p>
         <div id="runList" style="margin-top:8px"></div>
       </div>
     </section>
@@ -434,6 +473,7 @@ function renderDetail() {
     const person = (id, label) => P(id) && h("button", { class: "rel", onclick: () => select(id) },
       h("strong", {}, P(id).namn), h("br"), h("span", { class: "muted" }, [label, span(P(id))].filter(Boolean).join(" · ")));
     return [
+      h("button", { class: "sheet-close", "aria-label": "Stäng", onclick: closeSheet }, "×"),
       h("div", { class: "micro" }, p.id === book.root ? "Utgångspunkt" : rel ?? (info.has(p.id) ? `Led ${info.get(p.id).length}` : "Utanför trädet")),
       h("h2", {}, p.namn),
       h("p", { style: "margin:0 0 12px" }, h("i", { class: `dot ${p.sakerhet}` }), SAKERHET[p.sakerhet]),
@@ -449,6 +489,7 @@ function renderDetail() {
           k.referens && h("div", { class: "muted" }, k.referens))) : h("p", { class: "muted" }, "Inga källor ännu.")),
       h("section", { class: "actions" },
         h("button", { class: "btn quiet sm", onclick: () => research(p) }, "Forska vidare"),
+        $("view-tree").hidden && info.has(p.id) && h("button", { class: "btn quiet sm", onclick: () => showInTree(p.id) }, "Visa i trädet"),
         p.id !== book.root && h("button", { class: "btn quiet sm", onclick: () => setRoot(p.id) }, "Gör till utgångspunkt"),
         h("button", { class: "btn danger sm", onclick: () => remove(p) }, "Ta bort")),
     ];
@@ -456,8 +497,20 @@ function renderDetail() {
   for (const panel of panels) panel.replaceChildren(...content().filter(Boolean));
 }
 
+function closeSheet() { document.querySelectorAll("aside.stage").forEach((a) => a.classList.remove("open")); }
+function showInTree(id) { focus = null; selected = id; closeSheet(); show("tree"); centerOn(".node.sel"); }
+// Rullar trädet så att ett kort hamnar mitt i duken, utan att flytta sidan.
+function centerOn(selector) {
+  requestAnimationFrame(() => {
+    const c = $("canvas"), n = c.querySelector(selector);
+    if (!n) return;
+    const a = c.getBoundingClientRect(), b = n.getBoundingClientRect();
+    c.scrollTo({ top: c.scrollTop + b.top - a.top - (a.height - b.height) / 2, left: c.scrollLeft + b.left - a.left - Math.min(48, (a.width - b.width) / 2), behavior: "smooth" });
+  });
+}
 function select(id) {
   selected = id;
+  document.querySelectorAll("aside.stage").forEach((a) => a.classList.add("open"));
   $("view-tree").classList.remove("wide"); $("togglePanel").textContent = "Dölj panel";
   renderDetail();
   if (!$("view-tree").hidden) renderTree();
@@ -490,10 +543,10 @@ function renderPeople() {
     .filter((p) => !q || [p.namn, fmt(p.fodd), fmt(p.dod)].join(" ").toLowerCase().includes(q))
     .sort((a, b) => (info.get(a.id)?.length ?? 99) - (info.get(b.id)?.length ?? 99) || a.namn.localeCompare(b.namn, "sv"));
   $("peopleRows").replaceChildren(...rows.map((p) => h("tr", { onclick: () => select(p.id) },
-    h("td", {}, h("strong", {}, p.namn)),
-    h("td", {}, fmt(p.fodd)),
-    h("td", {}, fmt(p.dod)),
-    h("td", {}, info.has(p.id) ? String(info.get(p.id).length) : "–"),
+    h("td", {}, h("strong", {}, p.namn), h("span", { class: "sub" }, span(p))),
+    h("td", { class: "hide-sm" }, fmt(p.fodd)),
+    h("td", { class: "hide-sm" }, fmt(p.dod)),
+    h("td", { class: "hide-sm" }, info.has(p.id) ? String(info.get(p.id).length) : "–"),
     h("td", {}, h("i", { class: `dot ${p.sakerhet}` }), SAKERHET[p.sakerhet]))));
   if (!rows.length) $("peopleRows").append(h("tr", {}, h("td", { colspan: 5, class: "muted" }, q ? "Ingen träff." : "Inga personer ännu.")));
 }
@@ -515,7 +568,37 @@ function renderSources() {
 }
 
 // ---------- Forskning ----------
+function renderSuggestions() {
+  const info = lineage();
+  const q = (text) => () => { $("question").value = text; $("question").focus(); };
+  const near = Object.values(book.persons).filter((p) => info.has(p.id)).sort((a, b) => info.get(a.id).length - info.get(b.id).length);
+  const unsure = near.filter((p) => p.sakerhet === "mojlig" && year(p.fodd.datum)).slice(0, 3);
+  const outside = Object.values(book.persons).filter((p) => !info.has(p.id));
+  const chips = [
+    ...unsure.map((p) => h("button", { type: "button", class: "chip", onclick: q(`Bekräfta uppgifterna om ${p.namn} (${span(p)}) i originalkällor, till exempel folkräkningar och kyrkböcker, och hitta föräldrarna om de saknas.`) }, `Bekräfta ${p.namn.split(" ")[0]} ${year(p.fodd.datum)}`)),
+    outside.length && h("button", { type: "button", class: "chip", onclick: q(`Undersök hur de här personerna hör ihop med släktträdet och koppla in dem där källorna stöder det: ${outside.slice(0, 12).map((p) => `${p.namn}${span(p) ? ` (${span(p)})` : ""}`).join("; ")}.`) }, `Koppla in ${outside.length} utanför trädet`),
+  ].filter(Boolean);
+  $("suggest").replaceChildren(...(chips.length ? [h("span", { class: "micro", style: "align-self:center" }, "Förslag"), ...chips] : []));
+
+  const n = book.night;
+  if (!n) return;
+  const next = P(n.next);
+  const pct = Math.min(100, (n.spent / n.limit) * 100);
+  $("night").replaceChildren(
+    h("div", { class: "micro" }, "Nattjobb"),
+    h("div", { class: "small" }, next ? ["I natt forskar agenten om ", h("strong", {}, next.namn), span(next) ? ` (${span(next)})` : ""] : "Ingen lucka att forska på just nu."),
+    h("div", { class: "meter", role: "img", "aria-label": `${n.spent.toFixed(2)} av ${n.limit} USD använt` }, h("i", { style: `width:${pct}%` })),
+    h("div", { class: "muted small" }, `${n.spent.toFixed(2)} av ${n.limit} USD använt de senaste sju dagarna`));
+}
+
+function renderLive() {
+  const running = book.runs.find((r) => !r.merged);
+  $("live").hidden = !running;
+  $("live").onclick = () => { show("research"); if (running) watch(running); };
+}
+
 function renderRuns() {
+  renderSuggestions();
   $("runList").replaceChildren(...(book.runs.length ? book.runs.map((r) => h("button", { onclick: () => watch(r) },
     h("strong", {}, (r.auto ? "Nattjobb: " : "") + r.question.slice(0, 110)), h("br"),
     h("span", { class: "muted" }, [new Date(r.date).toLocaleString("sv-SE", { dateStyle: "medium", timeStyle: "short" }),
@@ -565,12 +648,14 @@ $("start").onsubmit = async (e) => {
   e.preventDefault();
   const btn = e.submitter;
   btn.disabled = true;
+  btn.textContent = "Startar …";
   $("startError").hidden = true;
   try {
     const question = $("question").value.trim();
     const { id } = await api("/start", { method: "POST", body: JSON.stringify({ question, budgetUsd: $("budget").value }) });
     book = await api("/book");
     renderRuns();
+    renderLive();
     watch(book.runs.find((r) => r.id === id) ?? { id, question });
     $("question").value = "";
   } catch (err) {
@@ -578,6 +663,7 @@ $("start").onsubmit = async (e) => {
     $("startError").hidden = false;
   } finally {
     btn.disabled = false;
+    btn.textContent = "Starta forskningen";
   }
 };
 
@@ -594,7 +680,7 @@ function show(view) {
 }
 document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => show(b.dataset.view)));
 $("peopleSearch").oninput = renderPeople;
-$("toRoot").onclick = () => { focus = null; selected = book.root; renderTree(); renderDetail(); };
+$("toRoot").onclick = () => { focus = null; selected = book.root; renderTree(); renderDetail(); centerOn(".node.root"); };
 $("expandAll").onclick = () => { showAll = !showAll; open.clear(); $("expandAll").textContent = showAll ? "Visa tre led" : "Visa alla led"; renderTree(); };
 $("treeSearch").onchange = () => {
   const q = $("treeSearch").value.trim().toLowerCase();
@@ -603,11 +689,12 @@ $("treeSearch").onchange = () => {
   focus = lineage().has(p.id) ? null : p.id; // personer utanför trädet visas med egna anor
   select(p.id);
   renderTree();
-  document.querySelector(".node.sel")?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+  centerOn(".node.sel");
 };
 
 function renderAll() {
   renderHeader();
+  renderLive();
   show(document.querySelector("#tabs [aria-pressed=true]").dataset.view);
 }
 
@@ -620,9 +707,11 @@ function showLogin(message) {
 }
 $("login").onsubmit = async (e) => {
   e.preventDefault();
+  const b = e.submitter; b.disabled = true; b.textContent = "Öppnar …";
   typed = true;
   localStorage.setItem("password", $("password").value.trim());
   await start();
+  b.disabled = false; b.textContent = "Öppna släktboken";
 };
 async function start() {
   try {
@@ -630,6 +719,7 @@ async function start() {
     $("login").hidden = true;
     $("app").hidden = $("tabs").hidden = false;
     renderAll();
+    centerOn(".node.root");
     const running = book.runs.find((r) => !r.merged);
     if (running) watch(running);
   } catch (err) {
