@@ -4,7 +4,8 @@ En agent på Claude Managed Agents som släktforskar på egen hand i öppna käl
 
 - `agent/prompt.md`: agentens instruktioner.
 - `worker/setup.mjs`: skapar agenten och miljön (vilka sajter den når). Kör igen efter ändringar.
-- `worker/src/index.js`: Cloudflare Worker som håller API-nyckeln och lösenordet.
+- `worker/src/index.js`: Cloudflare Worker som håller API-nyckeln, lösenordet och släktboken (i KV, aldrig i repot).
+- `worker/src/book.js`: hur agentens fynd läggs in i släktboken. Test: `node worker/book.test.mjs`.
 - `docs/index.html`: sidan (GitHub Pages från `docs/`).
 
 ## Kom igång

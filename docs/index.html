@@ -3,82 +3,248 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Släktforskning</title>
+<title>Släktboken</title>
 <meta name="robots" content="noindex">
 <style>
-  :root { --bg:#f6f3ec; --ink:#23201b; --muted:#6f6858; --line:#ddd6c6; --card:#fffdf8; --accent:#7a4b2a; }
+  :root {
+    --green:#123c33; --green-2:#1c4b40; --gold:#c9a45c; --gold-ink:#8a6a2c;
+    --bg:#f8f6ee; --card:#fffdf7; --ink:#1f2a26; --muted:#66706a; --line:#e2dccb;
+    --verifierad:#2f7d4f; --stark:#4a7ea8; --mojlig:#c08a2b; --motstridig:#b0413e;
+    --serif:"Iowan Old Style", Georgia, serif;
+  }
   * { box-sizing:border-box }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 ui-sans-serif, system-ui, sans-serif }
-  main { max-width:760px; margin:0 auto; padding:48px 20px 96px }
-  h1, h2, h3 { font-family:"Iowan Old Style", Georgia, serif; font-weight:600; line-height:1.2 }
-  h1 { font-size:40px; margin:0 0 6px }
-  .lead { color:var(--muted); margin:0 0 32px }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:20px }
-  label { display:block; font-size:14px; color:var(--muted); margin:0 0 6px }
-  textarea, input, select { width:100%; font:inherit; color:inherit; background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 12px }
-  textarea { min-height:120px; resize:vertical }
-  textarea:focus, input:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
-  .row { display:flex; gap:12px; align-items:end; margin-top:14px }
-  .row > div { flex:1 }
-  button { font:inherit; border:0; border-radius:8px; padding:10px 18px; background:var(--ink); color:#fff; cursor:pointer }
-  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line) }
-  button:disabled { opacity:.5; cursor:default }
-  .status { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:14px; color:var(--muted) }
-  ol.log { list-style:none; padding:0; margin:16px 0 0; max-height:340px; overflow:auto; font-size:14px }
-  ol.log li { padding:6px 0; border-top:1px solid var(--line); overflow-wrap:anywhere }
-  ol.log b { display:inline-block; min-width:92px; color:var(--accent); font-weight:600 }
-  .runs button { display:block; width:100%; text-align:left; background:none; color:inherit; padding:8px 0; border-top:1px solid var(--line); border-radius:0 }
-  .runs small { color:var(--muted) }
-  .report table { border-collapse:collapse; width:100%; font-size:14px; display:block; overflow-x:auto }
-  .report th, .report td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top }
-  .report a { color:var(--accent) }
-  .error { color:#a02b1f }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, system-ui, sans-serif }
+  button, input, select, textarea { font:inherit; color:inherit }
+  :focus-visible { outline:2px solid var(--gold); outline-offset:2px }
   [hidden] { display:none !important }
+
+  /* Huvud */
+  .top { background:var(--green); color:#fff }
+  .top-inner { max-width:1240px; margin:0 auto; padding:28px 32px 0 }
+  .brand { display:flex; align-items:center; gap:20px; flex-wrap:wrap }
+  .emblem { width:60px; height:60px; flex:none }
+  .kicker { font-size:12px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--gold) }
+  h1 { font-family:var(--serif); font-weight:600; font-size:38px; line-height:1.1; margin:4px 0 0 }
+  .stats { margin-left:auto; display:flex; gap:36px; text-align:center }
+  .stats b { display:block; font-family:var(--serif); font-size:30px; font-weight:600; line-height:1 }
+  .stats span { font-size:11px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--gold) }
+  nav { display:flex; gap:28px; margin-top:28px; overflow-x:auto }
+  nav button { background:none; border:0; color:#dfe7e3; padding:10px 0 14px; cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; font-size:16px }
+  nav button[aria-selected=true] { color:#fff; border-bottom-color:var(--gold) }
+  .top::after { content:""; display:block; height:3px; background:var(--gold) }
+
+  main { max-width:1240px; margin:0 auto; padding:24px 32px 64px }
+  .toolbar { display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap }
+  .toolbar input { flex:1; min-width:220px }
+  input, select, textarea { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px 14px }
+  textarea { width:100%; min-height:110px; resize:vertical }
+  .btn { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px 16px; cursor:pointer }
+  .btn:hover { border-color:var(--gold) }
+  .btn.primary { background:var(--green); color:#fff; border-color:var(--green) }
+  .btn.danger { color:var(--motstridig) }
+  .btn:disabled { opacity:.5; cursor:default }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:8px }
+  .label { font-size:12px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--gold-ink) }
+  .muted { color:var(--muted) }
+  h2, h3 { font-family:var(--serif); font-weight:600; line-height:1.15 }
+
+  /* Layout med detaljpanel */
+  .split { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:20px; align-items:start }
+  @media (max-width:900px) { .split { grid-template-columns:1fr } .stats { margin-left:0 } }
+  aside.panel { padding:24px; position:sticky; top:16px; max-height:calc(100vh - 32px); overflow:auto }
+  aside h2 { font-size:30px; margin:8px 0 12px }
+  aside section { border-top:1px solid var(--line); margin-top:18px; padding-top:16px }
+  aside .rel { display:block; width:100%; text-align:left; background:none; border:0; padding:6px 0; cursor:pointer }
+  aside .rel:hover strong { text-decoration:underline }
+  aside .actions { display:flex; flex-wrap:wrap; gap:8px }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; margin:0 }
+  .facts dt { color:var(--muted) }
+  .facts dd { margin:0 }
+  .source { padding:8px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+  .source:last-child { border-bottom:0 }
+  a { color:var(--green-2) }
+
+  /* Säkerhet */
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:baseline }
+  .verifierad { --c:var(--verifierad) } .stark { --c:var(--stark) } .mojlig { --c:var(--mojlig) } .motstridig { --c:var(--motstridig) }
+  .dot { background:var(--c) }
+  .legend { display:flex; gap:18px; flex-wrap:wrap; padding:12px 16px; border-top:1px solid var(--line); font-size:13px; color:var(--muted) }
+
+  /* Släktträd */
+  .tree-head { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); font-size:13px; color:var(--muted) }
+  .canvas { overflow:auto; height:600px; cursor:grab; padding:40px;
+    background-color:#f3f0e6; background-image:radial-gradient(#d6cfbd 1px, transparent 1px); background-size:18px 18px }
+  .canvas.drag { cursor:grabbing; user-select:none }
+  .branch { display:flex; align-items:center; position:relative; width:max-content }
+  .parents { display:flex; flex-direction:column; gap:20px; margin-left:56px; position:relative }
+  .parents::before { content:""; position:absolute; left:-56px; top:50%; width:28px; border-top:1.5px dashed #7d9bb0 }
+  .parents > .branch::before { content:""; position:absolute; left:-28px; top:50%; width:28px; border-top:1.5px dashed #7d9bb0 }
+  .parents > .branch::after { content:""; position:absolute; left:-28px; border-left:1.5px dashed #7d9bb0 }
+  .parents > .branch:first-child::after { top:50%; bottom:-10px }
+  .parents > .branch:last-child::after { top:-10px; bottom:50% }
+  .parents > .branch:only-child::after { display:none }
+  .node { position:relative; width:200px; text-align:left; background:var(--card); border:1px solid var(--line);
+    border-left:4px solid var(--c, var(--line)); border-radius:6px; padding:12px 16px; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.05) }
+  .node:hover { border-color:var(--gold); border-left-color:var(--c) }
+  .node small { display:block; font-size:11px; font-weight:600; letter-spacing:.08em; color:var(--muted) }
+  .node strong { display:block; font-family:var(--serif); font-size:18px; font-weight:600; line-height:1.2; margin:2px 0 }
+  .node span { font-size:13px; color:var(--muted) }
+  .node.root { background:var(--green); color:#fff; border:2px solid var(--gold) }
+  .node.root small, .node.root span { color:#cfdcd6 }
+  .node.sel { box-shadow:0 0 0 3px var(--gold) }
+  .toggle { position:absolute; right:-13px; top:50%; translate:0 -50%; width:26px; height:26px; border-radius:50%;
+    border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; line-height:1; font-size:16px; z-index:1 }
+  .empty { padding:48px; text-align:center }
+
+  /* Tabeller och listor */
+  table { width:100%; border-collapse:collapse }
+  th, td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top }
+  th { font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--gold-ink) }
+  tbody tr { cursor:pointer }
+  tbody tr:hover { background:#f5f1e4 }
+  td strong { font-family:var(--serif); font-size:16px }
+  .list > div { padding:14px 18px; border-bottom:1px solid var(--line) }
+  .list > div:last-child { border-bottom:0 }
+
+  /* Forskning */
+  .research { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:20px; align-items:start }
+  @media (max-width:900px) { .research { grid-template-columns:1fr } }
+  .pad { padding:24px }
+  .row { display:flex; gap:12px; align-items:end; margin-top:14px; flex-wrap:wrap }
+  .row > div { flex:1; min-width:140px }
+  .row label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px }
+  .row input, .row select { width:100% }
+  ol.log { list-style:none; padding:0; margin:16px 0 0; max-height:320px; overflow:auto; font-size:14px }
+  ol.log li { padding:6px 0; border-top:1px solid var(--line); overflow-wrap:anywhere }
+  ol.log b { display:inline-block; min-width:96px; color:var(--gold-ink); font-weight:600 }
+  .runs button { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); padding:12px 0; cursor:pointer }
+  .runs button:last-child { border-bottom:0 }
+  .report { margin-top:20px }
+  .report table { display:block; overflow-x:auto; font-size:14px }
+  .report td, .report th { border:1px solid var(--line); text-transform:none; letter-spacing:0 }
+  .error { color:var(--motstridig) }
+
+  /* Inloggning */
+  .login { max-width:400px; margin:80px auto; padding:32px }
+  .login input { width:100%; margin:12px 0 }
+  footer { max-width:1240px; margin:0 auto; padding:0 32px 40px; font-size:13px; color:var(--muted) }
 </style>
 </head>
 <body>
-<main>
-  <h1>Släktforskning</h1>
-  <p class="lead">Skriv vem du vill veta mer om. En agent söker i öppna källor på egen hand och skriver en rapport med källor.</p>
-
-  <form class="card" id="start">
-    <label for="question">Vem eller vad ska agenten forska om?</label>
-    <textarea id="question" required placeholder="Till exempel: Anders Persson, född omkring 1823 i Tuna socken, Kalmar län. Gift med Stina Jonsdotter. Hitta hans föräldrar och så många generationer bakåt som möjligt."></textarea>
-    <div class="row">
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <svg class="emblem" viewBox="0 0 60 60" fill="none" stroke="#c9a45c" stroke-width="1.4" aria-hidden="true">
+        <circle cx="30" cy="30" r="28"/><circle cx="30" cy="30" r="24" stroke-width=".7"/>
+        <path d="M30 47V15M30 22c-4-1-7-4-8-8 4 1 7 4 8 8Zm0 0c4-1 7-4 8-8-4 1-7 4-8 8Zm0 7c-5-1-9-4-10-9 5 1 9 4 10 9Zm0 0c5-1 9-4 10-9-5 1-9 4-10 9Zm0 7c-5-1-10-4-11-9 5 1 10 4 11 9Zm0 0c5-1 10-4 11-9-5 1-10 4-11 9Z"/>
+      </svg>
       <div>
-        <label for="budget">Högsta kostnad för körningen</label>
-        <select id="budget">
-          <option value="2">2 USD</option>
-          <option value="5" selected>5 USD</option>
-          <option value="10">10 USD</option>
-          <option value="20">20 USD</option>
-        </select>
+        <div class="kicker">Släktbok · forskas av AI</div>
+        <h1 id="title">Släktboken</h1>
       </div>
-      <div>
-        <label for="password">Lösenord</label>
-        <input id="password" type="password" autocomplete="current-password" required>
+      <div class="stats">
+        <div><b id="statPersons">0</b><span>Personposter</span></div>
+        <div><b id="statGen">0</b><span>Generationer</span></div>
+        <div><b id="statVerified">0</b><span>Verifierade</span></div>
       </div>
-      <button>Starta</button>
     </div>
-    <p class="error" id="startError" hidden></p>
+    <nav role="tablist">
+      <button role="tab" data-view="tree" aria-selected="true">Släktträd</button>
+      <button role="tab" data-view="people">Personer</button>
+      <button role="tab" data-view="sources">Källor</button>
+      <button role="tab" data-view="research">Forskning</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <form class="panel login" id="login" hidden>
+    <div class="label">Släktboken är privat</div>
+    <h2 style="margin:8px 0 4px">Logga in</h2>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Lösenord" required>
+    <button class="btn primary">Öppna släktboken</button>
+    <p class="error" id="loginError" hidden></p>
   </form>
 
-  <section class="card" id="run" hidden>
-    <h2 id="runTitle"></h2>
-    <div class="status"><span id="runStatus"></span><span id="runCost"></span></div>
-    <ol class="log" id="log"></ol>
-  </section>
+  <div id="app" hidden>
+    <section id="view-tree" class="split">
+      <div>
+        <div class="toolbar">
+          <input id="treeSearch" list="names" placeholder="Sök på namn, ort eller årtal …">
+          <datalist id="names"></datalist>
+          <button class="btn" id="toRoot">Till utgångspunkten</button>
+          <button class="btn" id="expandAll">Visa alla led</button>
+        </div>
+        <div class="panel">
+          <div class="tree-head"><span>Dra för att panorera · + vid ett namn visar anor</span></div>
+          <div class="canvas" id="canvas"></div>
+          <div class="legend">
+            <span><i class="dot verifierad"></i>Verifierad i originalkälla</span>
+            <span><i class="dot stark"></i>Starkt sannolik</span>
+            <span><i class="dot mojlig"></i>Möjlig men obekräftad</span>
+            <span><i class="dot motstridig"></i>Motstridig</span>
+          </div>
+        </div>
+      </div>
+      <aside class="panel" id="detail"></aside>
+    </section>
 
-  <section class="card report" id="report" hidden>
-    <div class="row" style="margin:0 0 8px"><div></div><button class="ghost" id="download">Ladda ner rapport.md</button></div>
-    <div id="reportBody"></div>
-  </section>
+    <section id="view-people" class="split" hidden>
+      <div>
+        <div class="toolbar"><input id="peopleSearch" placeholder="Filtrera på namn, ort eller årtal …"></div>
+        <div class="panel" style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Namn</th><th>Född</th><th>Död</th><th>Led</th><th>Säkerhet</th></tr></thead>
+            <tbody id="peopleRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <aside class="panel" data-detail></aside>
+    </section>
 
-  <section class="card runs" id="runs" hidden>
-    <h3 style="margin-top:0">Tidigare körningar</h3>
-    <div id="runList"></div>
-  </section>
+    <section id="view-sources" hidden>
+      <div class="panel list" id="sourceList"></div>
+    </section>
+
+    <section id="view-research" class="research" hidden>
+      <div>
+        <form class="panel pad" id="start">
+          <div class="label">Nytt forskningsuppdrag</div>
+          <h2 style="margin:8px 0 6px">Vad ska agenten ta reda på?</h2>
+          <p class="muted" style="margin:0 0 14px">Agenten läser släktboken först, söker i öppna källor på egen hand och lägger in det den hittar med källa och säkerhet.</p>
+          <textarea id="question" required placeholder="Till exempel: Hitta föräldrarna till Anders Persson, född omkring 1823 i Tuna socken, och gå så många generationer bakåt som möjligt."></textarea>
+          <div class="row">
+            <div>
+              <label for="budget">Högsta kostnad</label>
+              <select id="budget"><option value="2">2 USD</option><option value="5" selected>5 USD</option><option value="10">10 USD</option><option value="20">20 USD</option></select>
+            </div>
+            <button class="btn primary">Starta forskningen</button>
+          </div>
+          <p class="error" id="startError" hidden></p>
+        </form>
+
+        <div class="panel pad" id="run" style="margin-top:20px" hidden>
+          <div class="label" id="runStatus"></div>
+          <h3 id="runTitle" style="font-size:22px; margin:6px 0"></h3>
+          <div class="muted" id="runMeta"></div>
+          <ol class="log" id="log"></ol>
+          <div class="report" id="report" hidden>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); padding-top:16px">
+              <span class="label">Rapport</span>
+              <button class="btn" id="download" type="button">Ladda ner rapport.md</button>
+            </div>
+            <div id="reportBody"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel pad runs">
+        <div class="label">Forskningslogg</div>
+        <div id="runList" style="margin-top:8px"></div>
+      </div>
+    </section>
+  </div>
 </main>
+<footer>Uppgifter som bara kommer från släktträd eller AI-sökning kräver kontroll i original. En belagd enskild relation bevisar inte hela kedjan.</footer>
 
 <script type="module">
 import { marked } from "https://esm.sh/marked@15";
@@ -86,75 +252,256 @@ import DOMPurify from "https://esm.sh/dompurify@3";
 
 const API = new URLSearchParams(location.search).get("api") || "https://slaktforskning.granqvistsanna-dbf.workers.dev";
 const $ = (id) => document.getElementById(id);
-const runs = JSON.parse(localStorage.getItem("runs") || "[]");
-$("password").value = localStorage.getItem("password") || "";
+const SAKERHET = { verifierad: "Verifierad i originalkälla", stark: "Starkt sannolik", mojlig: "Möjlig men obekräftad", motstridig: "Motstridig" };
+const STATES = { running: "Forskar …", rescheduling: "Startar om …", terminated: "Avslutad", end_turn: "Klar", budget_reached: "Stoppad vid kostnadstaket", retries_exhausted: "Stoppad efter fel", refusal: "Agenten avböjde" };
 
-let timer, reportText = "";
+let book = { root: null, persons: {}, runs: [] };
+let selected = null, focus = null, showAll = false, reportText = "", timer;
+const open = new Map();
 
-async function api(path, options = {}) {
-  const res = await fetch(API + path, {
-    ...options,
-    headers: { Authorization: `Bearer ${$("password").value}`, "Content-Type": "application/json" },
-  });
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Fel ${res.status}`);
-  return res.headers.get("Content-Type").includes("json") ? res.json() : res.text();
+// Liten hjälpare: h("div", {class: "x"}, "text", barn …). Text sätts alltid som text, aldrig som HTML.
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+  return el;
 }
 
-const LABELS = { search: "Söker", read: "Läser", message: "Agenten", grade: "Granskning" };
-const STATES = {
-  running: "Forskar …", rescheduling: "Startar om …", terminated: "Avslutad",
-  end_turn: "Klar", budget_reached: "Stoppad: kostnadstaket nått", retries_exhausted: "Stoppad efter fel", refusal: "Agenten avböjde",
-};
+async function api(path, options = {}) {
+  const res = await fetch(API + path, { ...options, headers: { Authorization: `Bearer ${localStorage.getItem("password")}`, "Content-Type": "application/json" } });
+  if (res.status === 401) { showLogin("Fel lösenord"); throw new Error("Fel lösenord"); }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Fel ${res.status}`);
+  return res.headers.get("Content-Type")?.includes("json") ? res.json() : res.text();
+}
 
-async function poll(id) {
+// ---------- Släktlogik ----------
+const P = (id) => book.persons[id];
+const year = (d) => d?.match(/\d{4}/)?.[0];
+const span = (p) => (year(p.fodd.datum) || year(p.dod.datum) ? `${year(p.fodd.datum) ?? "?"}–${year(p.dod.datum) ?? ""}` : "");
+const children = (id) => Object.values(book.persons).filter((p) => p.foraldrar.includes(id));
+const fmt = (x) => [x.datum, x.ort].filter(Boolean).join(", ");
+
+// Led och släktord räknat från utgångspunkten, bara via föräldrar.
+function lineage() {
+  const info = new Map();
+  if (!P(book.root)) return info;
+  const queue = [[book.root, []]];
+  while (queue.length) {
+    const [id, path] = queue.shift();
+    if (info.has(id)) continue;
+    info.set(id, path);
+    for (const f of P(id).foraldrar) if (P(f)) queue.push([f, [...path, P(f).kon]]);
+  }
+  return info;
+}
+function relation(path) {
+  if (!path.length) return "Utgångspunkt";
+  if (path.includes(null)) return null;
+  if (path.length === 1) return path[0] === "k" ? "Mamma" : "Pappa";
+  const words = path.map((k) => (k === "k" ? "mor" : "far"));
+  const groups = [];
+  for (let i = 0; i < words.length; i += 2) groups.push(words.slice(i, i + 2).join(""));
+  const text = groups.join("s ");
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+// ---------- Huvud ----------
+function renderHeader() {
+  const info = lineage();
+  const people = Object.values(book.persons);
+  const root = P(book.root);
+  const surname = root?.namn.split(" ").slice(-1)[0];
+  $("title").textContent = surname ? `Släkten ${surname}` : "Släktboken";
+  $("statPersons").textContent = people.length;
+  $("statGen").textContent = info.size ? Math.max(...[...info.values()].map((p) => p.length)) + 1 : 0;
+  $("statVerified").textContent = people.filter((p) => p.sakerhet === "verifierad").length;
+  $("names").replaceChildren(...people.map((p) => h("option", { value: p.namn }, span(p))));
+}
+
+// ---------- Släktträd ----------
+function renderTree() {
+  const canvas = $("canvas");
+  const rootId = focus ?? book.root;
+  if (!P(rootId)) {
+    canvas.replaceChildren(h("div", { class: "empty" },
+      h("h3", {}, "Släktboken är tom"),
+      h("p", { class: "muted" }, "Starta ett forskningsuppdrag, till exempel om dig själv eller en förälder, så fyller agenten i trädet."),
+      h("button", { class: "btn primary", onclick: () => show("research") }, "Starta forskning")));
+    return;
+  }
+  const info = lineage();
+  const branch = (id, led, seen) => {
+    const p = P(id);
+    const parents = p.foraldrar.filter((f) => P(f) && !seen.has(f));
+    const isOpen = open.has(id) ? open.get(id) : showAll || led < 3;
+    const rel = info.has(id) ? relation(info.get(id)) : null;
+    const node = h("div", {
+      class: `node ${p.sakerhet} ${id === book.root ? "root" : ""} ${id === selected ? "sel" : ""}`,
+      role: "button", tabindex: 0, "aria-label": p.namn,
+      onclick: () => select(id), onkeydown: (e) => e.key === "Enter" && select(id),
+    },
+      h("small", {}, `LED ${info.get(id)?.length ?? led}`),
+      h("strong", {}, p.namn),
+      h("span", {}, [rel, span(p)].filter(Boolean).join(" · ") || " "),
+      parents.length ? h("button", {
+        class: "toggle", "aria-label": isOpen ? "Dölj anor" : "Visa anor", title: isOpen ? "Dölj anor" : "Visa anor",
+        onclick: (e) => { e.stopPropagation(); open.set(id, !isOpen); renderTree(); },
+      }, isOpen ? "−" : "+") : null);
+    const next = new Set(seen).add(id);
+    return h("div", { class: "branch" }, node,
+      isOpen && parents.length ? h("div", { class: "parents" }, parents.map((f) => branch(f, led + 1, next))) : null);
+  };
+  canvas.replaceChildren(branch(rootId, 0, new Set()));
+}
+
+// Dra för att panorera.
+{
+  const c = $("canvas");
+  let start = null;
+  c.addEventListener("pointerdown", (e) => { if (e.target.closest(".node")) return; start = { x: e.clientX, y: e.clientY, l: c.scrollLeft, t: c.scrollTop }; c.classList.add("drag"); c.setPointerCapture(e.pointerId); });
+  c.addEventListener("pointermove", (e) => { if (start) { c.scrollLeft = start.l - (e.clientX - start.x); c.scrollTop = start.t - (e.clientY - start.y); } });
+  c.addEventListener("pointerup", () => { start = null; c.classList.remove("drag"); });
+}
+
+// ---------- Detaljpanel ----------
+function renderDetail() {
+  const panels = [$("detail"), ...document.querySelectorAll("[data-detail]")];
+  const p = P(selected) ?? P(book.root);
+  const info = lineage();
+  const content = () => {
+    if (!p) return [h("div", { class: "label" }, "Ingen person vald"), h("p", { class: "muted" }, "Klicka på ett namn för att se uppgifter och källor.")];
+    const rel = info.has(p.id) ? relation(info.get(p.id)) : null;
+    const person = (id, label) => P(id) && h("button", { class: "rel", onclick: () => select(id) },
+      h("strong", {}, P(id).namn), h("br"), h("span", { class: "muted" }, [label, span(P(id))].filter(Boolean).join(" · ")));
+    return [
+      h("div", { class: "label" }, p.id === book.root ? "Utgångspunkt" : rel ?? (info.has(p.id) ? `Led ${info.get(p.id).length}` : "Utanför trädet")),
+      h("h2", {}, p.namn),
+      h("p", { style: "margin:0 0 12px" }, h("i", { class: `dot ${p.sakerhet}` }), SAKERHET[p.sakerhet]),
+      h("dl", { class: "facts" },
+        h("dt", {}, "Född"), h("dd", {}, fmt(p.fodd) || "Okänt"),
+        h("dt", {}, "Död"), h("dd", {}, fmt(p.dod) || "Okänt")),
+      p.anteckning && h("p", {}, p.anteckning),
+      p.foraldrar.some(P) && h("section", {}, h("div", { class: "label" }, "Föräldrar"), p.foraldrar.map((f) => person(f, P(f)?.kon === "k" ? "Mor" : P(f)?.kon === "m" ? "Far" : "Förälder"))),
+      children(p.id).length > 0 && h("section", {}, h("div", { class: "label" }, "Barn"), children(p.id).map((c) => person(c.id))),
+      h("section", {}, h("div", { class: "label" }, `Källor (${p.kallor.length})`),
+        p.kallor.length ? p.kallor.map((k) => h("div", { class: "source" },
+          k.url ? h("a", { href: k.url, target: "_blank", rel: "noopener" }, k.titel || k.url) : h("span", {}, k.titel),
+          k.referens && h("div", { class: "muted" }, k.referens))) : h("p", { class: "muted" }, "Inga källor ännu.")),
+      h("section", { class: "actions" },
+        h("button", { class: "btn", onclick: () => research(p) }, "Forska vidare"),
+        p.id !== book.root && h("button", { class: "btn", onclick: () => setRoot(p.id) }, "Gör till utgångspunkt"),
+        h("button", { class: "btn danger", onclick: () => remove(p) }, "Ta bort")),
+    ];
+  };
+  for (const panel of panels) panel.replaceChildren(...content().filter(Boolean));
+}
+
+function select(id) {
+  selected = id;
+  renderDetail();
+  if (!$("view-tree").hidden) renderTree();
+}
+
+function research(p) {
+  $("question").value = `Forska vidare om ${p.namn}${span(p) ? ` (${span(p)})` : ""}: bekräfta uppgifterna i originalkällor och hitta föräldrarna och så många generationer bakåt som möjligt.`;
+  show("research");
+  $("question").focus();
+}
+
+async function setRoot(id) {
+  book = await api(`/root/${encodeURIComponent(id)}`, { method: "POST" });
+  focus = null;
+  renderAll();
+}
+
+async function remove(p) {
+  if (!confirm(`Ta bort ${p.namn} ur släktboken? Det går inte att ångra.`)) return;
+  book = await api(`/person/${encodeURIComponent(p.id)}`, { method: "DELETE" });
+  selected = null;
+  renderAll();
+}
+
+// ---------- Personer ----------
+function renderPeople() {
+  const q = $("peopleSearch").value.trim().toLowerCase();
+  const info = lineage();
+  const rows = Object.values(book.persons)
+    .filter((p) => !q || [p.namn, fmt(p.fodd), fmt(p.dod)].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => (info.get(a.id)?.length ?? 99) - (info.get(b.id)?.length ?? 99) || a.namn.localeCompare(b.namn, "sv"));
+  $("peopleRows").replaceChildren(...rows.map((p) => h("tr", { onclick: () => select(p.id) },
+    h("td", {}, h("strong", {}, p.namn)),
+    h("td", {}, fmt(p.fodd)),
+    h("td", {}, fmt(p.dod)),
+    h("td", {}, info.has(p.id) ? String(info.get(p.id).length) : "–"),
+    h("td", {}, h("i", { class: `dot ${p.sakerhet}` }), SAKERHET[p.sakerhet]))));
+  if (!rows.length) $("peopleRows").append(h("tr", {}, h("td", { colspan: 5, class: "muted" }, q ? "Ingen träff." : "Inga personer ännu.")));
+}
+
+// ---------- Källor ----------
+function renderSources() {
+  const map = new Map();
+  for (const p of Object.values(book.persons)) for (const k of p.kallor) {
+    const key = k.url || k.referens || k.titel;
+    if (!map.has(key)) map.set(key, { ...k, people: [] });
+    map.get(key).people.push(p);
+  }
+  const items = [...map.values()].sort((a, b) => (a.titel || a.url).localeCompare(b.titel || b.url, "sv"));
+  $("sourceList").replaceChildren(...(items.length ? items.map((k) => h("div", {},
+    k.url ? h("a", { href: k.url, target: "_blank", rel: "noopener" }, h("strong", {}, k.titel || k.url)) : h("strong", {}, k.titel),
+    k.referens && h("div", { class: "muted" }, k.referens),
+    h("div", { class: "muted", style: "margin-top:4px" }, "Belägger: ", k.people.map((p, i) => [i ? ", " : "", h("a", { href: "#", onclick: (e) => { e.preventDefault(); select(p.id); show("tree"); } }, p.namn)]))))
+    : [h("div", { class: "muted" }, "Inga källor ännu.")]));
+}
+
+// ---------- Forskning ----------
+function renderRuns() {
+  $("runList").replaceChildren(...(book.runs.length ? book.runs.map((r) => h("button", { onclick: () => watch(r) },
+    h("strong", {}, r.question.slice(0, 110)), h("br"),
+    h("span", { class: "muted" }, [new Date(r.date).toLocaleString("sv-SE", { dateStyle: "medium", timeStyle: "short" }),
+      r.merged ? `${r.added ?? 0} nya, ${r.updated ?? 0} uppdaterade` : "pågår eller ej inläst",
+      r.cost != null ? `${r.cost.toFixed(2)} USD` : null].filter(Boolean).join(" · "))))
+    : [h("p", { class: "muted" }, "Inga körningar ännu.")]));
+}
+
+function watch(run) {
   clearTimeout(timer);
+  $("run").hidden = false;
+  $("report").hidden = true;
+  $("runTitle").textContent = run.question;
+  $("runMeta").textContent = "";
+  $("log").replaceChildren();
+  poll(run.id);
+}
+
+async function poll(id, settle = 6) {
   try {
     const s = await api(`/session/${id}`);
     $("runStatus").textContent = STATES[s.status === "idle" ? s.stop : s.status] || s.status;
-    $("runCost").textContent = `Kostnad hittills: ${s.cost.toFixed(2)} USD`;
-    $("log").replaceChildren(...s.log.map(({ kind, text }) => {
-      const li = document.createElement("li");
-      li.append(Object.assign(document.createElement("b"), { textContent: LABELS[kind] }), " ", text || "");
-      return li;
-    }));
+    $("runMeta").textContent = [`Kostnad: ${s.cost.toFixed(2)} USD`, s.run?.merged ? `${s.run.added ?? 0} nya och ${s.run.updated ?? 0} uppdaterade personer i släktboken` : null, s.run?.error].filter(Boolean).join(" · ");
+    const labels = { search: "Söker", read: "Läser", message: "Agenten", grade: "Granskning" };
+    $("log").replaceChildren(...s.log.map(({ kind, text }) => h("li", {}, h("b", {}, labels[kind]), " ", text || "")));
     $("log").scrollTop = $("log").scrollHeight;
-    if (s.status === "idle" && s.stop) return showReport(id);
-    timer = setTimeout(() => poll(id), 5000);
+    if (!s.done) { timer = setTimeout(() => poll(id), 5000); return; }
+    showReport(id);
+    if (s.run?.merged) { book = await api("/book"); renderAll(); }
+    else if (settle > 0) timer = setTimeout(() => poll(id, settle - 1), 4000); // filerna syns några sekunder efter att agenten är klar
   } catch (err) {
     $("runStatus").textContent = err.message;
     timer = setTimeout(() => poll(id), 15000);
   }
 }
 
-async function showReport(id, tries = 3) {
+async function showReport(id) {
   try {
     reportText = await api(`/report/${id}`);
     $("reportBody").innerHTML = DOMPurify.sanitize(marked.parse(reportText));
     $("reportBody").querySelectorAll("a").forEach((a) => Object.assign(a, { target: "_blank", rel: "noopener" }));
     $("report").hidden = false;
-  } catch {
-    // Filen syns i listan några sekunder efter att agenten blivit klar.
-    if (tries > 1) setTimeout(() => showReport(id, tries - 1), 4000);
-  }
-}
-
-function open(run) {
-  $("run").hidden = false;
-  $("report").hidden = true;
-  $("runTitle").textContent = run.question;
-  $("log").replaceChildren();
-  poll(run.id);
-}
-
-function renderRuns() {
-  $("runs").hidden = !runs.length;
-  $("runList").replaceChildren(...runs.map((run) => {
-    const b = document.createElement("button");
-    b.append(run.question.slice(0, 90), document.createElement("br"),
-      Object.assign(document.createElement("small"), { textContent: new Date(run.date).toLocaleString("sv-SE") }));
-    b.onclick = () => open(run);
-    return b;
-  }));
+  } catch {}
 }
 
 $("start").onsubmit = async (e) => {
@@ -162,15 +509,13 @@ $("start").onsubmit = async (e) => {
   const btn = e.submitter;
   btn.disabled = true;
   $("startError").hidden = true;
-  localStorage.setItem("password", $("password").value);
   try {
     const question = $("question").value.trim();
     const { id } = await api("/start", { method: "POST", body: JSON.stringify({ question, budgetUsd: $("budget").value }) });
-    const run = { id, question, date: Date.now() };
-    runs.unshift(run);
-    localStorage.setItem("runs", JSON.stringify(runs));
+    book = await api("/book");
     renderRuns();
-    open(run);
+    watch(book.runs.find((r) => r.id === id) ?? { id, question });
+    $("question").value = "";
   } catch (err) {
     $("startError").textContent = err.message;
     $("startError").hidden = false;
@@ -180,13 +525,60 @@ $("start").onsubmit = async (e) => {
 };
 
 $("download").onclick = () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([reportText], { type: "text/markdown" }));
-  a.download = "rapport.md";
-  a.click();
+  h("a", { href: URL.createObjectURL(new Blob([reportText], { type: "text/markdown" })), download: "rapport.md" }).click();
 };
 
-renderRuns();
+// ---------- Navigering ----------
+function show(view) {
+  for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-selected", b.dataset.view === view);
+  for (const s of document.querySelectorAll("main section[id^=view-]")) s.hidden = s.id !== `view-${view}`;
+  ({ tree: renderTree, people: renderPeople, sources: renderSources, research: renderRuns })[view]();
+  renderDetail();
+}
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => show(b.dataset.view)));
+$("peopleSearch").oninput = renderPeople;
+$("toRoot").onclick = () => { focus = null; selected = book.root; renderTree(); renderDetail(); };
+$("expandAll").onclick = () => { showAll = !showAll; open.clear(); $("expandAll").textContent = showAll ? "Visa tre led" : "Visa alla led"; renderTree(); };
+$("treeSearch").onchange = () => {
+  const q = $("treeSearch").value.trim().toLowerCase();
+  const p = Object.values(book.persons).find((p) => [p.namn, fmt(p.fodd), fmt(p.dod)].join(" ").toLowerCase().includes(q));
+  if (!p) return;
+  focus = lineage().has(p.id) ? null : p.id; // personer utanför trädet visas med egna anor
+  select(p.id);
+  renderTree();
+  document.querySelector(".node.sel")?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+};
+
+function renderAll() {
+  renderHeader();
+  show(document.querySelector("nav button[aria-selected=true]").dataset.view);
+}
+
+// ---------- Inloggning ----------
+function showLogin(message) {
+  $("app").hidden = true;
+  $("login").hidden = false;
+  $("loginError").textContent = message ?? "";
+  $("loginError").hidden = !message;
+}
+$("login").onsubmit = async (e) => {
+  e.preventDefault();
+  localStorage.setItem("password", $("password").value);
+  await start();
+};
+async function start() {
+  try {
+    book = await api("/book");
+    $("login").hidden = true;
+    $("app").hidden = false;
+    renderAll();
+    const running = book.runs.find((r) => !r.merged);
+    if (running) watch(running);
+  } catch (err) {
+    if (err.message !== "Fel lösenord") showLogin(err.message);
+  }
+}
+localStorage.getItem("password") ? start() : showLogin();
 </script>
 </body>
 </html>

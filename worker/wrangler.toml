@@ -8,3 +8,7 @@ ALLOWED_ORIGIN = "https://granqvistsanna-web.github.io"
 AGENT_ID = "agent_01LYHSsgwNFYCXZqAzzQt5M5"
 ENVIRONMENT_ID = "env_01BD2vATnucuDoM8nywQ1QWP"
 # Hemligheter (inte här): npx wrangler secret put ANTHROPIC_API_KEY  och  npx wrangler secret put PASSWORD
+
+[[kv_namespaces]]
+binding = "BOOK"
+id = "02cb5f94c9f24f1a934a95b213f948a3"
