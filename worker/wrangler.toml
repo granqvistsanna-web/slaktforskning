@@ -1,6 +1,7 @@
 name = "slaktforskning"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+account_id = "44f19cfed31849861c8af30d94c4f876"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
