@@ -35,7 +35,8 @@ export default {
       new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
-    if (!env.PASSWORD || req.headers.get("Authorization") !== `Bearer ${env.PASSWORD}`) return json({ error: "Fel lösenord" }, 401);
+    const pass = env.PASSWORD?.trim();
+    if (!pass || req.headers.get("Authorization")?.trim() !== `Bearer ${pass}`) return json({ error: "Fel lösenord" }, 401);
 
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     const [, route, id] = new URL(req.url).pathname.split("/").map(decodeURIComponent);
