@@ -12,7 +12,17 @@
   * { box-sizing:border-box }
   body { margin:0; background:var(--bg); color:var(--ink-2); font:400 15px/1.5 var(--font-ui); font-feature-settings:"cv11","ss01"; -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums }
   button, input, select, textarea { font:inherit; color:inherit }
-  a { color:var(--ink) }
+  a { color:var(--ink); text-decoration-color:var(--rule); text-underline-offset:3px; transition:text-decoration-color var(--t-color) }
+  a:hover { text-decoration-color:currentColor }
+  .note { margin:var(--s-6) 0 0; color:var(--ink-3); font-size:14px; line-height:1.55 }
+  .note.clamp { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden }
+  .linkish { background:none; border:0; padding:0; font:inherit; color:var(--ink-2); cursor:pointer; text-decoration:underline; text-decoration-color:transparent; text-underline-offset:3px; transition:text-decoration-color var(--t-color), color var(--t-color) }
+  .linkish:hover { color:var(--ink); text-decoration-color:currentColor }
+  .more { margin-top:var(--s-2); font-size:13px; font-weight:500; color:var(--ink) }
+  .count-tag { margin-left:var(--s-4); font-size:12px; color:var(--ink-4); font-variant-numeric:tabular-nums }
+  .who { margin-top:var(--s-2); font-size:13.5px; line-height:1.6; color:var(--ink-4) }
+  tbody tr[aria-selected="true"] { background:var(--wash) }
+  tbody tr[aria-selected="true"] td:first-child { box-shadow:inset 2px 0 0 var(--ink) }
   :focus-visible { outline:2px solid var(--signal); outline-offset:2px }
   [hidden] { display:none !important }
   h1, h2, h3 { color:var(--ink); font-weight:500; margin:0 }
@@ -480,7 +490,11 @@ function renderDetail() {
       h("dl", { class: "facts" },
         h("dt", {}, "Född"), h("dd", {}, fmt(p.fodd) || "Okänt"),
         h("dt", {}, "Död"), h("dd", {}, fmt(p.dod) || "Okänt")),
-      p.anteckning && h("p", {}, p.anteckning),
+      p.anteckning && (() => {
+        const note = h("p", { class: `note ${p.anteckning.length > 220 ? "clamp" : ""}` }, p.anteckning);
+        const more = p.anteckning.length > 220 && h("button", { class: "linkish more", onclick: (e) => { note.classList.toggle("clamp"); e.target.textContent = note.classList.contains("clamp") ? "Visa mer" : "Visa mindre"; } }, "Visa mer");
+        return [note, more];
+      })(),
       p.foraldrar.some(P) && h("section", {}, h("div", { class: "micro" }, "Föräldrar"), p.foraldrar.map((f) => person(f, P(f)?.kon === "k" ? "Mor" : P(f)?.kon === "m" ? "Far" : "Förälder"))),
       children(p.id).length > 0 && h("section", {}, h("div", { class: "micro" }, "Barn"), children(p.id).map((c) => person(c.id))),
       h("section", {}, h("div", { class: "micro" }, `Källor (${p.kallor.length})`),
@@ -494,11 +508,11 @@ function renderDetail() {
         h("button", { class: "btn danger sm", onclick: () => remove(p) }, "Ta bort")),
     ];
   };
-  for (const panel of panels) panel.replaceChildren(...content().filter(Boolean));
+  for (const panel of panels) panel.replaceChildren(...content().flat().filter(Boolean));
 }
 
 function closeSheet() { document.querySelectorAll("aside.stage").forEach((a) => a.classList.remove("open")); }
-function showInTree(id) { focus = null; selected = id; closeSheet(); show("tree"); centerOn(".node.sel"); }
+function showInTree(id) { focus = lineage().has(id) ? null : id; selected = id; closeSheet(); show("tree"); centerOn(".node.sel"); }
 // Rullar trädet så att ett kort hamnar mitt i duken, utan att flytta sidan.
 function centerOn(selector) {
   requestAnimationFrame(() => {
@@ -514,6 +528,7 @@ function select(id) {
   $("view-tree").classList.remove("wide"); $("togglePanel").textContent = "Dölj panel";
   renderDetail();
   if (!$("view-tree").hidden) renderTree();
+  if (!$("view-people").hidden) renderPeople();
 }
 
 function research(p) {
@@ -542,7 +557,7 @@ function renderPeople() {
   const rows = Object.values(book.persons)
     .filter((p) => !q || [p.namn, fmt(p.fodd), fmt(p.dod)].join(" ").toLowerCase().includes(q))
     .sort((a, b) => (info.get(a.id)?.length ?? 99) - (info.get(b.id)?.length ?? 99) || a.namn.localeCompare(b.namn, "sv"));
-  $("peopleRows").replaceChildren(...rows.map((p) => h("tr", { onclick: () => select(p.id) },
+  $("peopleRows").replaceChildren(...rows.map((p) => h("tr", { onclick: () => select(p.id), "aria-selected": String(p.id === selected) },
     h("td", {}, h("strong", {}, p.namn), h("span", { class: "sub" }, span(p))),
     h("td", { class: "hide-sm" }, fmt(p.fodd)),
     h("td", { class: "hide-sm" }, fmt(p.dod)),
@@ -560,10 +575,19 @@ function renderSources() {
     map.get(key).people.push(p);
   }
   const items = [...map.values()].sort((a, b) => (a.titel || a.url).localeCompare(b.titel || b.url, "sv"));
+  const who = (people) => {
+    const link = (p) => h("button", { class: "linkish", onclick: () => showInTree(p.id) }, p.namn);
+    const box = h("div", { class: "who" }, "Belägger ");
+    const fill = (all) => box.replaceChildren("Belägger ", ...(all ? people : people.slice(0, 10)).flatMap((p, i) => [i ? ", " : "", link(p)]),
+      !all && people.length > 10 ? h("button", { class: "linkish more", style: "margin-left:6px", onclick: () => fill(true) }, `och ${people.length - 10} till`) : "");
+    fill(false);
+    return box;
+  };
   $("sourceList").replaceChildren(...(items.length ? items.map((k) => h("div", {},
-    k.url ? h("a", { href: k.url, target: "_blank", rel: "noopener" }, h("strong", {}, k.titel || k.url)) : h("strong", {}, k.titel),
-    k.referens && h("div", { class: "muted" }, k.referens),
-    h("div", { class: "muted", style: "margin-top:4px" }, "Belägger: ", k.people.map((p, i) => [i ? ", " : "", h("a", { href: "#", onclick: (e) => { e.preventDefault(); select(p.id); show("tree"); } }, p.namn)]))))
+    h("div", {}, k.url ? h("a", { href: k.url, target: "_blank", rel: "noopener" }, h("strong", {}, k.titel || k.url), " ↗") : h("strong", {}, k.titel),
+      h("span", { class: "count-tag" }, `${k.people.length} ${k.people.length === 1 ? "person" : "personer"}`)),
+    k.referens && h("div", { class: "muted small" }, k.referens),
+    who(k.people)))
     : [h("div", { class: "muted" }, "Inga källor ännu.")]));
 }
 
