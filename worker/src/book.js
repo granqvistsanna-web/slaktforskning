@@ -59,3 +59,19 @@ export function merge(book, incoming, runId) {
   if (!book.root && root && book.persons[root]) book.root = root;
   return { added, updated };
 }
+
+// Nattjobbets val: närmaste anfader i trädet som saknar en förälder, är född senast 1930
+// (levande personer forskas inte på) och inte har varit uppdrag de senaste 60 dagarna.
+export function nextGap(book, now = Date.now()) {
+  const recent = new Set(book.runs.filter((r) => r.person && now - r.date < 60 * 864e5).map((r) => r.person));
+  const queue = [book.root], seen = new Set();
+  while (queue.length) {
+    const p = book.persons[queue.shift()];
+    if (!p || seen.has(p.id)) continue;
+    seen.add(p.id);
+    const born = Number(p.fodd?.datum?.match(/\d{4}/)?.[0]);
+    if (p.foraldrar.filter((f) => book.persons[f]).length < 2 && born && born <= 1930 && !recent.has(p.id)) return p;
+    queue.push(...p.foraldrar);
+  }
+  return null;
+}

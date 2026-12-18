@@ -12,3 +12,7 @@ ENVIRONMENT_ID = "env_01BD2vATnucuDoM8nywQ1QWP"
 [[kv_namespaces]]
 binding = "BOOK"
 id = "02cb5f94c9f24f1a934a95b213f948a3"
+
+# Nattjobbet: varje natt kl. 03 svensk vintertid (02 UTC).
+[triggers]
+crons = ["0 2 * * *"]

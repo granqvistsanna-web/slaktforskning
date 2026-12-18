@@ -1,6 +1,6 @@
 // Kör: node book.test.mjs
 import assert from "node:assert/strict";
-import { emptyBook, merge } from "./src/book.js";
+import { emptyBook, merge, nextGap } from "./src/book.js";
 
 const book = emptyBook();
 let r = merge(book, {
@@ -32,3 +32,18 @@ assert.equal(per.namn, "Per Andersson", "bättre belagd uppgift vinner");
 assert.equal(per.sakerhet, "verifierad");
 assert.deepEqual(per.foraldrar, ["x"]);
 console.log("ok");
+
+// nextGap: hoppar över levande, färdiga och nyss forskade, tar närmaste led först.
+{
+  const b = emptyBook();
+  const add = (id, year, foraldrar = []) => (b.persons[id] = { id, namn: id, fodd: { datum: year }, foraldrar });
+  add("barn", "1990", ["mor", "far"]); add("mor", "1960", ["mormor", "morfar"]); add("far", "1925");
+  add("mormor", "1930"); add("morfar", "1928");
+  b.root = "barn";
+  assert.equal(nextGap(b).id, "far");                       // mor född 1960 hoppas över, far saknar föräldrar
+  b.runs = [{ person: "far", date: Date.now() }];
+  assert.equal(nextGap(b).id, "mormor");                    // far nyss forskad
+  b.runs.push({ person: "mormor", date: Date.now() }, { person: "morfar", date: Date.now() - 90 * 864e5 });
+  assert.equal(nextGap(b).id, "morfar");                    // gammal körning räknas inte
+  console.log("ok nextGap");
+}

@@ -1,6 +1,6 @@
 // Mellanhand mellan sidan och Managed Agents. Håller API-nyckeln, lösenordet och släktboken.
 import Anthropic from "@anthropic-ai/sdk";
-import { emptyBook, merge } from "./book.js";
+import { emptyBook, merge, nextGap } from "./book.js";
 
 const RUBRIC = `- rapport.md finns i /mnt/session/outputs/ och är skriven på svenska.
 - Rapporten har delarna Sammanfattning, Personer, Släktträd, Källor och belägg samt Luckor och nästa steg.
@@ -26,7 +26,113 @@ Ta med varje person du hittat eller har ny information om. En person ser ut så 
 - sakerhet: "verifierad" (sedd i originalkälla), "stark" (flera oberoende källor stämmer), "mojlig" (en källa eller bara släktträd) eller "motstridig" (källorna går isär).
 - Skriv aldrig över en uppgift i släktboken med en sämre belagd uppgift.`;
 
+const WEEKLY_USD = 20; // nattjobbets tak per rullande vecka
+const NIGHT_RUN_USD = 5; // största budget för en nattkörning
+const BETA = ["managed-agents-2026-04-01"];
+
+const client = (env) => new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+const load = async (env) => (await env.BOOK.get("book", "json")) ?? emptyBook();
+const save = (env, book) => env.BOOK.put("book", JSON.stringify(book));
+
+async function outputFile(env, sessionId, name) {
+  const files = await client(env).beta.files.list({ scope_id: sessionId, betas: BETA });
+  const file = files.data.find((f) => f.downloadable && f.filename.endsWith(name));
+  return file ? (await client(env).beta.files.download(file.id)).text() : null;
+}
+
+async function startRun(env, question, dollars, extra = {}) {
+  const book = await load(env);
+  // Kort version av boken: anteckningar och källor tas bort så att varje tur blir billigare.
+  const known = Object.values(book.persons).map(({ fran, anteckning, kallor, ...p }) => ({ ...p, kallor: kallor.length }));
+  const session = await client(env).beta.sessions.create({
+    agent: env.AGENT_ID,
+    environment_id: env.ENVIRONMENT_ID,
+    title: question.slice(0, 80),
+    async_tools: { type: "enabled" },
+    budget: { type: "limit", max_list_cost: { amount: String(dollars * 100), currency: "USD" } },
+    initial_events: [
+      {
+        type: "user.message",
+        content: [{ type: "text", text: `Släktboken hittills (${known.length} personer, utgångspunkt: ${book.root ?? "ingen än"}):\n\n${JSON.stringify(known)}\n\n${FORMAT}` }],
+      },
+      { type: "user.define_outcome", description: question, rubric: { type: "text", content: RUBRIC }, max_iterations: 3 },
+    ],
+  });
+  book.runs.unshift({ id: session.id, question, date: Date.now(), budget: dollars, merged: false, ...extra });
+  await save(env, book);
+  return session.id;
+}
+
+// Läser körningens status och logg. Första gången en klar körning ses läggs dess personer in i släktboken.
+async function checkRun(env, id) {
+  const session = await client(env).beta.sessions.retrieve(id);
+  const log = [];
+  let stop = null;
+  for await (const e of client(env).beta.sessions.events.list(id)) {
+    if (e.type === "agent.tool_use" && e.name === "web_search") log.push({ kind: "search", text: e.input?.query });
+    else if (e.type === "agent.tool_use" && e.name === "web_fetch") log.push({ kind: "read", text: e.input?.url });
+    else if (e.type === "agent.message") log.push({ kind: "message", text: e.content.filter((b) => b.type === "text").map((b) => b.text).join("\n") });
+    else if (e.type === "span.outcome_evaluation_end") log.push({ kind: "grade", text: `Granskning ${e.iteration + 1}: ${e.result}` });
+    else if (e.type === "session.status_idle") stop = e.stop_reason.type;
+    else if (e.type === "session.status_running") stop = null;
+  }
+  const cost = Number(session.usage.list_cost?.amount ?? 0) / 100;
+  const done = session.status === "idle" && !!stop && stop !== "requires_action";
+
+  let run = null;
+  if (done) {
+    const book = await load(env);
+    run = book.runs.find((r) => r.id === id) ?? null;
+    if (run && !run.merged) {
+      const text = await outputFile(env, id, "personer.json");
+      if (text) {
+        try {
+          Object.assign(run, merge(book, JSON.parse(text), id));
+        } catch {
+          run.error = "personer.json gick inte att läsa";
+        }
+      }
+      // Filerna syns några sekunder efter att agenten är klar; vänta på dem en stund vid end_turn.
+      if (text || stop !== "end_turn" || Date.now() - run.date > 3600e3) {
+        Object.assign(run, { merged: true, cost, stop });
+        await save(env, book);
+      }
+    }
+  }
+  return { status: session.status, stop, done, cost, log, run };
+}
+
+// Nattjobbet: läser in klara körningar, och startar sedan nästa lucka om veckans tak tillåter.
+async function night(env) {
+  for (const r of (await load(env)).runs.filter((r) => !r.merged)) {
+    try {
+      await checkRun(env, r.id);
+    } catch (err) {
+      if (Date.now() - r.date > 2 * 864e5) { // en körning som inte går att läsa på två dygn ger upp
+        const book = await load(env);
+        Object.assign(book.runs.find((x) => x.id === r.id), { merged: true, error: err.message });
+        await save(env, book);
+      }
+    }
+  }
+  const book = await load(env);
+  if (book.runs.some((r) => !r.merged)) return "en körning pågår redan";
+  const spent = book.runs.filter((r) => r.auto && Date.now() - r.date < 7 * 864e5).reduce((sum, r) => sum + (r.cost ?? r.budget), 0);
+  const dollars = Math.min(NIGHT_RUN_USD, Math.floor(WEEKLY_USD - spent));
+  if (dollars < 2) return `veckans tak nått (${spent.toFixed(2)} USD)`;
+  const p = nextGap(book);
+  if (!p) return "ingen lucka att forska på";
+  const years = [p.fodd?.datum, p.dod?.datum].map((d) => d?.match(/\d{4}/)?.[0]);
+  const question = `Forska vidare om ${p.namn} (${years[0] ?? "?"}–${years[1] ?? ""}${p.fodd?.ort ? `, ${p.fodd.ort}` : ""}): hitta föräldrarna i originalkällor och gå så många generationer bakåt som budgeten räcker. Bekräfta samtidigt det som redan står om personen.`;
+  await startRun(env, question, dollars, { auto: true, person: p.id });
+  return `startade ${p.namn} för ${dollars} USD`;
+}
+
 export default {
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(night(env).then((msg) => console.log("nattjobb:", msg)));
+  },
+
   async fetch(req, env) {
     const cors = {
       "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN,
@@ -40,33 +146,25 @@ export default {
     const pass = env.PASSWORD?.trim();
     if (!pass || req.headers.get("Authorization")?.trim() !== `Bearer ${pass}`) return json({ error: "Fel lösenord" }, 401);
 
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     const [, route, id] = new URL(req.url).pathname.split("/").map(decodeURIComponent);
-    const load = async () => (await env.BOOK.get("book", "json")) ?? emptyBook();
-    const save = (book) => env.BOOK.put("book", JSON.stringify(book));
-    const outputFile = async (sessionId, name) => {
-      const files = await client.beta.files.list({ scope_id: sessionId, betas: ["managed-agents-2026-04-01"] });
-      const file = files.data.find((f) => f.downloadable && f.filename.endsWith(name));
-      return file ? (await client.beta.files.download(file.id)).text() : null;
-    };
 
     try {
-      if (req.method === "GET" && route === "book") return json(await load());
+      if (req.method === "GET" && route === "book") return json(await load(env));
 
       if (req.method === "POST" && route === "root" && id) {
-        const book = await load();
+        const book = await load(env);
         if (!book.persons[id]) return json({ error: "Okänd person" }, 404);
         book.root = id;
-        await save(book);
+        await save(env, book);
         return json(book);
       }
 
       if (req.method === "DELETE" && route === "person" && id) {
-        const book = await load();
+        const book = await load(env);
         delete book.persons[id];
         for (const p of Object.values(book.persons)) p.foraldrar = p.foraldrar.filter((f) => f !== id);
         if (book.root === id) book.root = null;
-        await save(book);
+        await save(env, book);
         return json(book);
       }
 
@@ -74,70 +172,13 @@ export default {
         const { question, budgetUsd } = await req.json();
         if (!question?.trim()) return json({ error: "Skriv vad agenten ska forska om" }, 400);
         const dollars = Math.min(Math.max(Math.round(Number(budgetUsd) || 5), 1), 50);
-        const book = await load();
-        // Kort version av boken: anteckningar och källor tas bort så att varje tur blir billigare.
-        const known = Object.values(book.persons).map(({ fran, anteckning, kallor, ...p }) => ({ ...p, kallor: kallor.length }));
-        const session = await client.beta.sessions.create({
-          agent: env.AGENT_ID,
-          environment_id: env.ENVIRONMENT_ID,
-          title: question.slice(0, 80),
-          async_tools: { type: "enabled" },
-          budget: { type: "limit", max_list_cost: { amount: String(dollars * 100), currency: "USD" } },
-          initial_events: [
-            {
-              type: "user.message",
-              content: [{ type: "text", text: `Släktboken hittills (${known.length} personer, utgångspunkt: ${book.root ?? "ingen än"}):\n\n${JSON.stringify(known)}\n\n${FORMAT}` }],
-            },
-            { type: "user.define_outcome", description: question, rubric: { type: "text", content: RUBRIC }, max_iterations: 3 },
-          ],
-        });
-        book.runs.unshift({ id: session.id, question, date: Date.now(), budget: dollars, merged: false });
-        await save(book);
-        return json({ id: session.id });
+        return json({ id: await startRun(env, question.trim(), dollars) });
       }
 
-      if (req.method === "GET" && route === "session" && id) {
-        const session = await client.beta.sessions.retrieve(id);
-        const log = [];
-        let stop = null;
-        for await (const e of client.beta.sessions.events.list(id)) {
-          if (e.type === "agent.tool_use" && e.name === "web_search") log.push({ kind: "search", text: e.input?.query });
-          else if (e.type === "agent.tool_use" && e.name === "web_fetch") log.push({ kind: "read", text: e.input?.url });
-          else if (e.type === "agent.message") log.push({ kind: "message", text: e.content.filter((b) => b.type === "text").map((b) => b.text).join("\n") });
-          else if (e.type === "span.outcome_evaluation_end") log.push({ kind: "grade", text: `Granskning ${e.iteration + 1}: ${e.result}` });
-          else if (e.type === "session.status_idle") stop = e.stop_reason.type;
-          else if (e.type === "session.status_running") stop = null;
-        }
-        const cost = Number(session.usage.list_cost?.amount ?? 0) / 100;
-        const done = session.status === "idle" && !!stop && stop !== "requires_action";
-
-        // Första gången en klar körning hämtas läggs dess personer in i släktboken.
-        let result = null;
-        if (done) {
-          const book = await load();
-          const run = book.runs.find((r) => r.id === id);
-          if (run && !run.merged) {
-            const text = await outputFile(id, "personer.json");
-            if (text) {
-              try {
-                Object.assign(run, merge(book, JSON.parse(text), id));
-              } catch {
-                run.error = "personer.json gick inte att läsa";
-              }
-              Object.assign(run, { merged: true, cost, stop });
-              await save(book);
-            } else if (stop !== "end_turn") {
-              Object.assign(run, { merged: true, cost, stop });
-              await save(book);
-            }
-          }
-          result = run ?? null;
-        }
-        return json({ status: session.status, stop, done, cost, log, run: result });
-      }
+      if (req.method === "GET" && route === "session" && id) return json(await checkRun(env, id));
 
       if (req.method === "GET" && route === "report" && id) {
-        const text = await outputFile(id, "rapport.md");
+        const text = await outputFile(env, id, "rapport.md");
         if (!text) return json({ error: "Ingen rapport än" }, 404);
         return new Response(text, { headers: { ...cors, "Content-Type": "text/markdown; charset=utf-8" } });
       }
