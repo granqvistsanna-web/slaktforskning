@@ -84,7 +84,7 @@
 import { marked } from "https://esm.sh/marked@15";
 import DOMPurify from "https://esm.sh/dompurify@3";
 
-const API = new URLSearchParams(location.search).get("api") || "https://slaktforskning.granqvistsanna.workers.dev";
+const API = new URLSearchParams(location.search).get("api") || "https://slaktforskning.granqvistsanna-dbf.workers.dev";
 const $ = (id) => document.getElementById(id);
 const runs = JSON.parse(localStorage.getItem("runs") || "[]");
 $("password").value = localStorage.getItem("password") || "";
