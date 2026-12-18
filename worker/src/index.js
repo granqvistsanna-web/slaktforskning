@@ -11,7 +11,9 @@ const RUBRIC = `- rapport.md finns i /mnt/session/outputs/ och är skriven på s
 - personer.json finns i /mnt/session/outputs/, är giltig JSON med fälten utgangspunkt och personer, och följer formatet i uppdraget.
 - Personer som redan fanns i släktboken har kvar sina id, och föräldrar anges med id som finns i personer.json eller i släktboken.`;
 
-const FORMAT = `Utöver rapport.md skriver du /mnt/session/outputs/personer.json:
+const FORMAT = `Viktigt om kostnaden: körningen har ett kostnadstak och stoppas mitt i när det nås. Skriv därför rapport.md och personer.json så fort du har ditt första fynd, och uppdatera båda filerna efter varje nytt fynd. Det som inte står i filerna när taket nås går förlorat. Håll sökningarna fokuserade på uppdraget.
+
+Utöver rapport.md skriver du /mnt/session/outputs/personer.json:
 
 {"utgangspunkt": "<id för personen uppdraget utgår från>", "personer": [ ... ]}
 
@@ -73,7 +75,8 @@ export default {
         if (!question?.trim()) return json({ error: "Skriv vad agenten ska forska om" }, 400);
         const dollars = Math.min(Math.max(Math.round(Number(budgetUsd) || 5), 1), 50);
         const book = await load();
-        const known = Object.values(book.persons).map(({ fran, ...p }) => p);
+        // Kort version av boken: anteckningar och källor tas bort så att varje tur blir billigare.
+        const known = Object.values(book.persons).map(({ fran, anteckning, kallor, ...p }) => ({ ...p, kallor: kallor.length }));
         const session = await client.beta.sessions.create({
           agent: env.AGENT_ID,
           environment_id: env.ENVIRONMENT_ID,
