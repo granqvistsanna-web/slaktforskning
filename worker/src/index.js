@@ -33,7 +33,7 @@ const BETA = ["managed-agents-2026-04-01"];
 // Berättelsen: en anfaderslinje från utgångspunkten till vald anfader, ett kapitel per generation.
 const STORY_PROMPT = `Du skriver en släktberättelse på svenska för en privat släktbok. Du får en anfaderslinje, från den äldsta anfadern fram till utgångspunkten, med allt släktboken vet om varje person: datum, orter, källor (numrerade per person) och anteckningar.
 
-Skriv ett kapitel per person, äldst först. Berättelsen visas som ett bildspel, en bild per kapitel, så den ska gå att skumma:
+Skriv ett kapitel per person, äldst först. I fälten person anger du personens id (fältet id), aldrig namnet. Berättelsen visas som ett bildspel, en bild per kapitel, så den ska gå att skumma:
 - ingress: en mening, högst 25 ord, som säger vem personen var och vad som utmärker kapitlet.
 - punkter: 2–4 belagda nyckelfakta, högst 12 ord var (till exempel "Skomakare i Kungälv", "Gifte sig 1662 med Karin"), med källnummer.
 - stycken: högst tre, vart och ett högst tre meningar. Det första börjar i en konkret scen eller ett föremål ur källorna (ett husförhör, en flyttattest, en bouppteckning, ett torp); de andra rör sig mellan det belagda och vad som hände i bygden och tiden (missväxt, emigration, bruk, industri, krig, sjukdomar).
@@ -114,6 +114,10 @@ async function writeStory(env, ancestor) {
     })
     .finalMessage();
   const story = { ...JSON.parse(msg.content.find((b) => b.type === "text").text), linje: people.map((p) => p.id), date: Date.now() };
+  // Modellen skriver ibland namnet i stället för id: slå upp det, annars kapitlets plats i linjen.
+  const toId = (x, i) => (book.persons[x] ? x : people.find((p) => p.namn === x)?.id ?? people[i]?.id ?? x);
+  story.kapitel.forEach((k, i) => (k.person = toId(k.person, i)));
+  story.fragor.forEach((f) => (f.person = toId(f.person)));
   await env.BOOK.put("story", JSON.stringify(story));
   return story;
 }

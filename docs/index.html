@@ -172,7 +172,7 @@
   .story-tools { margin:0 0 var(--s-6); display:flex; flex-wrap:wrap; gap:var(--s-4); align-items:center }
   .story-tools .field { flex:1 1 260px; min-width:0 }
   .story-tools #storyStatus:empty { display:none }
-  .deck { background:var(--bg); box-shadow:var(--ring), 0 30px 60px -40px rgba(var(--ink-rgb), .25); border-radius:var(--r-card); overflow:hidden; touch-action:pan-y }
+  .deck { background:#fdfcf9; box-shadow:var(--ring), 0 30px 60px -40px rgba(var(--ink-rgb), .25); border-radius:var(--r-card); overflow:clip; touch-action:pan-y }
   .deck-stage { min-height:min(640px, calc(100svh - 260px)); display:grid }
   .slide { padding:var(--s-13); animation:rise .5s var(--settle) both }
   .slide :is(h2, h3, p, li) { font-family:var(--font-book); font-weight:400; letter-spacing:-.005em; text-wrap:pretty }
@@ -227,7 +227,31 @@
   .figs img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; transition:scale .6s var(--settle) }
   .figs a:hover img { scale:1.04 }
 
-  .cover { align-self:center }
+  .cover { align-self:start }
+  .cover-hero { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:var(--s-13); align-items:center }
+  .cover-hero.solo { grid-template-columns:1fr }
+  .cover-span { display:flex; align-items:baseline; gap:var(--s-5); font:400 22px/1 var(--font-book); color:var(--ink-3); font-variant-numeric:lining-nums }
+  .cover-span small { font:500 12px/1 var(--font-ui); color:var(--ink-4) }
+  .cover h2 { font-size:64px; letter-spacing:-.025em }
+  .cover .lead { font-size:18px; line-height:1.6 }
+  .gallery { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--s-4) }
+  .g-item { border:0; padding:0; background:none; cursor:pointer; text-align:left; font:400 12px/1.3 var(--font-ui); color:var(--ink-4); transition:scale var(--t-press) var(--spring-soft) }
+  .g-item .pt { border-radius:var(--r-inner); margin-bottom:var(--s-2); transition:filter var(--t-color) }
+  .g-item:hover .pt { filter:contrast(1.1) }
+  .g-item:active { scale:.97 }
+  .g-item b { font-weight:500; color:var(--ink) }
+  .cover-key { margin-top:var(--s-8) }
+  .deck-time { position:sticky; top:var(--h-topbar); z-index:5; background:color-mix(in srgb, #fdfcf9 88%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-radius:var(--r-card) var(--r-card) 0 0; display:grid; grid-template-columns:auto 1fr; gap:var(--s-8); align-items:center; padding:var(--s-6) var(--s-13) var(--s-5); border-bottom:1px solid var(--hairline) }
+  .dt-years { font:400 28px/1 var(--font-book); letter-spacing:-.015em; color:var(--ink); font-variant-numeric:lining-nums tabular-nums; min-width:6.2em }
+  .dt-track { position:relative; height:32px }
+  .dt-track::before { content:""; position:absolute; left:0; right:0; top:12px; border-top:1px solid var(--rule) }
+  .dt-track em { position:absolute; top:20px; translate:-50% 0; font:400 10.5px/1 var(--font-ui); font-style:normal; color:var(--ink-4); font-variant-numeric:tabular-nums }
+  .dt-track em::before { content:""; position:absolute; left:50%; top:-10px; height:5px; border-left:1px solid var(--rule) }
+  .dt-track em:empty::before { height:3px; top:-9px }
+  .dt-life { position:absolute; top:9px; height:7px; border-radius:4px; background:var(--ink); opacity:.18; transition:left .4s var(--settle), width .4s var(--settle) }
+  .dt-dot { position:absolute; top:12px; width:9px; height:9px; translate:-50% -50%; border:0; padding:0; border-radius:50%; background:var(--ink-5); cursor:pointer; transition:scale var(--t-press) var(--spring-soft), background var(--t-color) }
+  .dt-dot:hover { background:var(--ink); scale:1.3 }
+  .dt-dot.on { background:var(--ink); width:13px; height:13px; box-shadow:0 0 0 3px var(--bg) }
   .slide .subtitle { margin:var(--s-4) 0 0; font-size:28px; line-height:1.25; letter-spacing:-.012em; color:var(--ink-3); max-width:30ch; text-wrap:balance }
   .cover h2 { line-height:1.08 }
   .chart h2 { max-width:none }
@@ -288,7 +312,9 @@
     .side .figs { flex-direction:row }
     .slide h2 { font-size:36px } .slide h3 { font-size:29px } .slide .lead { font-size:19px }
     .cover-foot .key { margin:var(--s-4) 0 0 }
-    .lchart, .lchart.compact { --lab:110px } .lname small { display:none } .slide .subtitle { font-size:21px }
+    .lchart, .lchart.compact { --lab:110px }
+    .cover-hero { grid-template-columns:1fr; gap:var(--s-9) } .cover h2 { font-size:42px } .gallery { grid-template-columns:repeat(5, 1fr) } .g-item span { display:none }
+    .deck-time { padding:var(--s-5) var(--s-8) var(--s-4); gap:var(--s-5) } .dt-years { font-size:20px; min-width:0 } .lname small { display:none } .slide .subtitle { font-size:21px }
     .axis em:nth-child(even) { display:none }
     .questions li { flex-direction:column; gap:var(--s-2) }
     .deck-nav { padding:var(--s-4) var(--s-5) }
@@ -838,7 +864,6 @@ $("download").onclick = () => {
 // ---------- Berättelse som bildspel: omslag, en bild per generation, frågor ----------
 let story = null, slide = 0;
 const TYP = { belagt: "Belagt i källor", kontext: "Tidskontext", gestaltning: "Gestaltning, inte belagt" };
-const scanId = (url) => url?.match(/sok\.riksarkivet\.se\/bildvisning\/([A-Z]\d+_\d+)/)?.[1];
 const portraits = new Map(); // id → objekt-URL, null om det saknas, "ritar" medan det ritas
 
 async function loadPortrait(id, beskrivning) {
@@ -872,13 +897,10 @@ function portraitEl(k, p, size) {
 
 function chapterSlide(k, info) {
   const p = P(k.person), path = info.get(k.person);
-  const scans = (p?.kallor ?? []).filter((x) => scanId(x.url)).filter((x, i, a) => a.findIndex((y) => scanId(y.url) === scanId(x.url)) === i).slice(0, 2);
   // Bilder med en kort text under: källans titel för skanningar, ortens första mening för Wikipedia.
   const fig = (href, img, title, text) => h("figure", {}, h("a", { href, target: "_blank", rel: "noopener" }, img),
     h("figcaption", {}, h("b", {}, title), text && h("span", {}, text)));
-  const figs = h("div", { class: "figs" }, scans.map((x) => fig(x.url,
-    h("img", { src: `https://lbiiif.riksarkivet.se/arkis!${scanId(x.url)}/full/400,/0/default.jpg`, alt: `Inskannad sida: ${x.titel || x.referens || "källa"}`, loading: "lazy", onerror: (e) => e.target.closest("figure").remove() }),
-    "Inskannad källa · Riksarkivet", x.titel || x.referens)));
+  const figs = h("div", { class: "figs" });
   if (k.wikipedia) fetch(`https://sv.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(k.wikipedia)}`).then((r) => r.ok ? r.json() : null).then((w) => {
     const src = w?.thumbnail?.source;
     if (src) figs.prepend(fig(w.content_urls?.desktop?.page, h("img", { src, alt: w.title, loading: "lazy" }),
@@ -929,16 +951,22 @@ async function renderStory() {
   const missing = drawable().filter((k) => portraits.get(k.person) !== "ritar").length;
   const first = 2; // omslag och släktlinje före kapitlen
   const [, t1, t2] = story.titel.match(/^(.*?)(?:\s[–—-]\s|:\s)(.+)$/) ?? [, story.titel, null];
+  const drawn = story.kapitel.map((k, i) => [k, i]).filter(([k]) => portraits.get(k.person) && portraits.get(k.person) !== "ritar");
+  const lr = lifeRows().rows.filter((r) => r.start != null);
   const cover = h("section", { class: "slide cover" },
-    h("div", { class: "micro" }, `Skriven ${new Date(story.date).toLocaleDateString("sv-SE", { dateStyle: "long" })} · ${story.kapitel.length} generationer`),
-    h("h2", {}, t1),
-    t2 && h("p", { class: "subtitle" }, t2[0].toUpperCase() + t2.slice(1)),
-    h("p", { class: "lead" }, story.inledning),
+    h("div", { class: `cover-hero ${drawn.length ? "" : "solo"}` },
+      h("div", { class: "cover-text" },
+        h("div", { class: "cover-span" }, lr.length ? `${lr[0].start}–${new Date().getFullYear()}` : "", h("small", {}, `${story.kapitel.length} generationer`)),
+        h("h2", {}, t1),
+        t2 && h("p", { class: "subtitle" }, t2[0].toUpperCase() + t2.slice(1)),
+        h("p", { class: "lead" }, story.inledning),
+        h("div", { class: "cover-foot" },
+          h("button", { class: "btn", onclick: () => go(1) }, "Börja läsa"),
+          missing > 0 && h("button", { class: "btn quiet", onclick: () => drawPortraits() }, `Rita ${missing} porträtt`))),
+      drawn.length > 0 && h("div", { class: "gallery" }, drawn.slice(0, 9).map(([k, i]) => h("button", { class: "g-item", onclick: () => go(first + i), title: P(k.person)?.namn },
+        portraitEl(k, P(k.person)), h("span", {}, h("b", {}, P(k.person)?.namn.split(" ")[0]), " ", year(P(k.person)?.fodd.datum) ?? ""))))),
     lineChart(info, first, true),
-    h("div", { class: "cover-foot" },
-      h("button", { class: "btn", onclick: () => go(1) }, "Börja läsa"),
-      missing > 0 && h("button", { class: "btn quiet", onclick: () => drawPortraits() }, `Rita ${missing} porträtt`),
-      h("div", { class: "key" }, Object.entries(TYP).map(([k, v]) => h("span", {}, h("i", { class: k }), v)))));
+    h("div", { class: "key cover-key" }, h("span", {}, `Skriven ${new Date(story.date).toLocaleDateString("sv-SE", { dateStyle: "long" })}`), Object.entries(TYP).map(([k, v]) => h("span", {}, h("i", { class: k }), v))));
   const chart = h("section", { class: "slide chart" },
     h("div", { class: "micro" }, "Släktlinjen"),
     h("h2", {}, `${(story.linje ?? []).filter(P).length} generationer på en tidslinje`),
@@ -950,13 +978,26 @@ async function renderStory() {
     h("ul", {}, story.fragor.map((f) => h("li", {}, h("span", {}, f.fraga), P(f.person) && h("button", { class: "linkish more", onclick: () => {
       $("question").value = `${f.fraga} Det gäller ${P(f.person).namn}${span(P(f.person)) ? ` (${span(P(f.person))})` : ""}.`; show("research"); $("question").focus(); } }, "Forska på detta")))));
   const deck = [{ el: cover, label: "Omslag" }, { el: chart, label: "Släktlinjen" },
-    ...story.kapitel.map((k) => ({ el: chapterSlide(k, info), label: P(k.person)?.namn ?? k.rubrik, years: P(k.person) && span(P(k.person)) })),
+    ...story.kapitel.map((k) => ({ el: chapterSlide(k, info), label: P(k.person)?.namn ?? k.rubrik, years: P(k.person) && span(P(k.person)), person: k.person })),
     questions && { el: questions, label: "Frågor" }].filter(Boolean);
   slide = Math.max(0, Math.min(slide, deck.length - 1));
   deck.forEach((d, i) => (d.el.hidden = i !== slide));
   const cur = deck[slide];
   $("story").className = "deck";
-  $("story").replaceChildren(h("div", { class: "deck-stage" }, deck.map((d) => d.el)),
+  // Tidslinjen överst: alla generationer som prickar på årsaxeln, bildens person som stapel med årtal.
+  const { rows, now, min, x } = lifeRows();
+  const active = rows.find((r) => r.id === cur.person);
+  const ticks = []; for (let y = min; y <= now; y += 50) ticks.push(y);
+  const timeline = h("header", { class: "deck-time" },
+    h("div", { class: "dt-years" }, active ? (span(active.p) || `ca ${active.start}–${active.open ? "" : active.end}`) : `${min}–${now}`),
+    h("div", { class: "dt-track" },
+      ticks.map((y) => h("em", { style: `left:${x(y)}%` }, y % 100 ? "" : y)),
+      active && active.start != null && h("i", { class: "dt-life", style: `left:${x(active.start)}%; width:${Math.max(0.8, x(active.end) - x(active.start))}%` }),
+      rows.filter((r) => r.start != null).map((r) => {
+        const ch = story.kapitel.findIndex((k) => k.person === r.id);
+        return h("button", { class: `dt-dot ${r.id === cur.person ? "on" : ""}`, style: `left:${x(r.start)}%`, title: `${r.p.namn} ${span(r.p)}`, "aria-label": r.p.namn, onclick: () => ch >= 0 && go(first + ch) });
+      })));
+  $("story").replaceChildren(timeline, h("div", { class: "deck-stage" }, deck.map((d) => d.el)),
     h("nav", { class: "deck-nav", "aria-label": "Bildspel" },
       h("button", { class: "btn quiet sm", onclick: () => go(slide - 1), disabled: slide === 0, "aria-label": "Föregående" }, "←"),
       h("div", { class: "ticks" }, deck.map((d, i) => h("button", { "aria-label": d.label, title: d.label, "aria-current": i === slide ? "step" : null, onclick: () => go(i) }))),
@@ -964,25 +1005,31 @@ async function renderStory() {
       h("button", { class: "btn quiet sm", onclick: () => go(slide + 1), disabled: slide === deck.length - 1, "aria-label": "Nästa" }, "→")));
 }
 
-// Släktlinjen som tidslinje: en rad per generation, stapeln är personens liv på en gemensam årsaxel.
-function lineChart(info, first, compact) {
+// Livsår för släktlinjen på en gemensam axel; okända år uppskattas från barn eller förälder.
+function lifeRows() {
   const now = new Date().getFullYear();
   const rows = (story.linje ?? []).filter(P).map((id) => {
     const p = P(id), b = +year(p.fodd.datum) || null, d = +year(p.dod.datum) || null;
     return { id, p, start: b ?? (d && d - 60), end: d ?? (b && Math.min(now, b + 70)), open: !d, guess: !b };
   });
-  rows.forEach((r, i) => { // okänt årtal: uppskatta från barnet i nästa led
+  rows.forEach((r, i) => {
     const c = rows[i + 1]?.start;
     if (r.start == null && c) Object.assign(r, { start: c - 30, end: r.end ?? c + 30, guess: true });
   });
-  rows.forEach((r, i) => { // inga årtal alls: ungefär 30 år efter föräldern, öppen fram till i dag
+  rows.forEach((r, i) => {
     const pr = rows[i - 1]?.start;
     if (r.start == null && pr) Object.assign(r, { start: pr + 30, end: Math.min(now, pr + 100), guess: true, open: true });
   });
   const known = rows.filter((r) => r.start != null);
-  if (!known.length) return null;
-  const min = Math.floor(Math.min(...known.map((r) => r.start)) / 50) * 50, step = compact ? 100 : 50;
-  const x = (y) => ((y - min) / (now - min)) * 100;
+  const min = known.length ? Math.floor(Math.min(...known.map((r) => r.start)) / 50) * 50 : now - 100;
+  return { rows, now, min, x: (y) => ((y - min) / (now - min)) * 100 };
+}
+
+// Släktlinjen som tidslinje: en rad per generation, stapeln är personens liv på en gemensam årsaxel.
+function lineChart(info, first, compact) {
+  const { rows, now, min, x } = lifeRows();
+  if (!rows.some((r) => r.start != null)) return null;
+  const step = compact ? 100 : 50;
   const ticks = []; for (let y = min; y <= now; y += step) ticks.push(y);
   return h("div", { class: `lchart ${compact ? "compact" : ""}`, style: `--step:${(step / (now - min)) * 100}%` },
     rows.map((r) => {
