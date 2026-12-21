@@ -7,7 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 ALLOWED_ORIGIN = "https://granqvistsanna-web.github.io"
 AGENT_ID = "agent_01LYHSsgwNFYCXZqAzzQt5M5"
 ENVIRONMENT_ID = "env_01BD2vATnucuDoM8nywQ1QWP"
-# Hemligheter (inte här): npx wrangler secret put ANTHROPIC_API_KEY  och  npx wrangler secret put PASSWORD
+# Hemligheter (inte här): npx wrangler secret put ANTHROPIC_API_KEY  och  npx wrangler secret put PASSWORD  och  npx wrangler secret put OPENROUTER_API_KEY (porträtt)
 
 [[kv_namespaces]]
 binding = "BOOK"

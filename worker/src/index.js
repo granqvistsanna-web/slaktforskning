@@ -33,7 +33,11 @@ const BETA = ["managed-agents-2026-04-01"];
 // Berättelsen: en anfaderslinje från utgångspunkten till vald anfader, ett kapitel per generation.
 const STORY_PROMPT = `Du skriver en släktberättelse på svenska för en privat släktbok. Du får en anfaderslinje, från den äldsta anfadern fram till utgångspunkten, med allt släktboken vet om varje person: datum, orter, källor (numrerade per person) och anteckningar.
 
-Skriv ett kapitel per person, äldst först. Varje kapitel börjar i en konkret scen eller ett föremål ur källorna (ett husförhör, en flyttattest, en bouppteckning, ett torp) och rör sig sedan mellan det belagda och vad som hände i bygden och tiden (missväxt, emigration, bruk, industri, krig, sjukdomar).
+Skriv ett kapitel per person, äldst först. Berättelsen visas som ett bildspel, en bild per kapitel, så den ska gå att skumma:
+- ingress: en mening, högst 25 ord, som säger vem personen var och vad som utmärker kapitlet.
+- punkter: 2–4 belagda nyckelfakta, högst 12 ord var (till exempel "Skomakare i Kungälv", "Gifte sig 1662 med Karin"), med källnummer.
+- stycken: högst tre, vart och ett högst tre meningar. Det första börjar i en konkret scen eller ett föremål ur källorna (ett husförhör, en flyttattest, en bouppteckning, ett torp); de andra rör sig mellan det belagda och vad som hände i bygden och tiden (missväxt, emigration, bruk, industri, krig, sjukdomar).
+- portratt: på engelska, en kort beskrivning för ett tecknat porträtt: kön, ungefärlig ålder, årtionde, svensk landsbygd eller stad, samhällsklass, kläder och hår som passar tiden och yrket. Inga namn. Bara det du kan sluta dig till från uppgifterna och tiden.
 
 Varje stycke har en typ, och typerna får aldrig blandas i samma stycke:
 - "belagt": bara det som står i personens uppgifter och källor. Ange källornas nummer i kallor. Hitta aldrig på datum, orter, yrken eller namn.
@@ -58,11 +62,17 @@ const STORY_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["person", "rubrik", "wikipedia", "stycken"],
+        required: ["person", "rubrik", "ingress", "punkter", "wikipedia", "portratt", "stycken"],
         properties: {
           person: { type: "string" },
           rubrik: { type: "string" },
+          ingress: { type: "string" },
+          punkter: {
+            type: "array",
+            items: { type: "object", additionalProperties: false, required: ["text", "kallor"], properties: { text: { type: "string" }, kallor: { type: "array", items: { type: "integer" } } } },
+          },
           wikipedia: { type: ["string", "null"] },
+          portratt: { type: "string" },
           stycken: {
             type: "array",
             items: {
@@ -106,6 +116,26 @@ async function writeStory(env, ancestor) {
   const story = { ...JSON.parse(msg.content.find((b) => b.type === "text").text), linje: people.map((p) => p.id), date: Date.now() };
   await env.BOOK.put("story", JSON.stringify(story));
   return story;
+}
+
+// Porträtt: samma kolteckningsstil för alla, ritade av en bildmodell via OpenRouter och sparade i KV.
+const PORTRAIT_STYLE = "Charcoal pencil sketch portrait on plain warm off-white paper. Loose, confident hatching, soft smudged shading, visible paper grain, unfinished edges that fade into the paper. Head and shoulders, three-quarter view, centered, calm neutral expression, eyes looking slightly past the viewer. Monochrome charcoal only, no color, no text, no signature, no frame, no border. Square composition with generous empty paper around the figure. An imagined likeness in the style of a 19th century study drawing, not a photograph.";
+const PORTRAIT_MODEL = "google/gemini-nano-banana-3";
+
+async function drawPortrait(env, id, description) {
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: PORTRAIT_MODEL, modalities: ["image", "text"], image_config: { aspect_ratio: "1:1" },
+      messages: [{ role: "user", content: `${PORTRAIT_STYLE}\n\nSubject: ${description}` }] }),
+  });
+  const body = await res.json();
+  const url = body.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!url) throw new Error(`Porträttet gick inte att rita: ${body.error?.message ?? res.status}`);
+  const [, type, data] = url.match(/^data:([^;]+);base64,(.*)$/);
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  await env.BOOK.put(`portrait:${id}`, bytes, { metadata: { type } });
+  return { bytes, type };
 }
 
 const client = (env) => new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
@@ -232,6 +262,18 @@ export default {
       if (req.method === "GET" && route === "book") {
         const book = await load(env);
         return json({ ...book, night: { next: nextGap(book)?.id ?? null, spent: weekSpent(book), limit: WEEKLY_USD } });
+      }
+
+      if (route === "portrait" && id) {
+        let img = req.method === "GET" && (await env.BOOK.getWithMetadata(`portrait:${id}`, "arrayBuffer"));
+        if (req.method === "GET" && !img?.value) return json({ error: "Inget porträtt än" }, 404);
+        if (req.method === "POST") {
+          const { beskrivning } = await req.json();
+          if (!beskrivning) return json({ error: "Beskrivning saknas" }, 400);
+          const { bytes, type } = await drawPortrait(env, id, String(beskrivning).slice(0, 600));
+          img = { value: bytes, metadata: { type } };
+        }
+        if (img) return new Response(img.value, { headers: { ...cors, "Content-Type": img.metadata?.type ?? "image/png", "Cache-Control": "private, max-age=86400" } });
       }
 
       if (req.method === "GET" && route === "story") return json((await env.BOOK.get("story", "json")) ?? {});
