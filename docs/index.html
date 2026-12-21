@@ -614,7 +614,7 @@ function renderTree() {
       role: "button", tabindex: 0, "aria-label": p.namn,
       onclick: () => select(id), onkeydown: (e) => e.key === "Enter" && select(id),
     },
-      h("small", {}, h("i", { class: `dot ${p.sakerhet}` }), `Led ${info.get(id)?.length ?? led}`),
+      h("small", {}, h("i", { class: `dot ${p.sakerhet}` }), led < 0 ? "Barn" : info.has(id) || led > 0 ? `Led ${info.get(id)?.length ?? led}` : "Partner"),
       h("strong", {}, p.namn),
       h("span", {}, [rel, span(p)].filter(Boolean).join(" · ") || " "),
       parents.length ? h("button", {
@@ -625,7 +625,9 @@ function renderTree() {
     return h("div", { class: "branch" }, node,
       isOpen && parents.length ? h("div", { class: "parents" }, parents.map((f) => branch(f, led + 1, next))) : null);
   };
-  canvas.replaceChildren(branch(rootId, 0, new Set()));
+  // Från utgångspunkten börjar trädet hos barnen, så att partnern syns som barnets andra förälder.
+  const kids = rootId === book.root ? children(rootId) : [];
+  canvas.replaceChildren(...(kids.length ? kids.map((c) => branch(c.id, -1, new Set())) : [branch(rootId, 0, new Set())]));
 }
 
 // Dra för att panorera.
