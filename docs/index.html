@@ -40,6 +40,9 @@
   .seg button { height:32px; padding:0 14px; border:0; border-radius:var(--r-pill); background:transparent; color:var(--ink-4); font:500 13px/1 var(--font-ui); cursor:pointer; white-space:nowrap; transition:background var(--t-color), color var(--t-color) }
   .seg button:hover { color:var(--ink) }
   .seg button[aria-pressed="true"] { background:var(--thumb); color:var(--ink); box-shadow:var(--shadow-1) }
+  .tools-link { margin-left:auto; font-size:13px; font-weight:500; color:var(--ink-3); text-decoration:none; white-space:nowrap; transition:color var(--t-color) }
+  .tools-link:hover { color:var(--ink) }
+  .live:not([hidden]) + .tools-link { margin-left:0 }
   @media (max-width:640px) { .topbar-in { gap:var(--s-4) } .mark span { display:none } }
 
   .page { margin:0 auto; padding:0 max(var(--gutter), env(safe-area-inset-left, 0px)) 96px }
@@ -175,32 +178,48 @@
   #story { scroll-margin-top:calc(var(--h-topbar) + 8px) }
   .deck { background:#fdfcf9; box-shadow:var(--ring), 0 30px 60px -40px rgba(var(--ink-rgb), .25); border-radius:var(--r-card); overflow:clip; touch-action:pan-y }
   .deck-stage { min-height:min(640px, calc(100svh - 260px)); display:grid }
-  .slide { padding:var(--s-13); animation:rise .5s var(--settle) both }
+  .deck.full { position:fixed; inset:0; z-index:50; border-radius:0; overflow:auto; display:flex; flex-direction:column; box-shadow:none }
+  .deck.full .deck-stage { flex:1 0 auto }
+  .deck.full .deck-nav { position:sticky; bottom:0; background:#fdfcf9 }
+  .deck-nav .btn.fs { width:auto; padding:0 14px; font-size:13px }
+  @media (max-width:640px) { .deck-nav .btn.fs { display:none } }
+  .slide { padding:var(--s-9) var(--s-13) var(--s-8); display:flex; flex-direction:column; animation:rise .5s var(--settle) both }
+  .cover { padding-top:var(--s-13); padding-bottom:var(--s-13) }
+  /* Släktbokens konventioner: sidhuvud med släktnamn och generation, spärrade versaler, löpande sidnummer */
+  .caps { font:400 12px/1.4 var(--font-book); letter-spacing:.16em; text-transform:uppercase; color:var(--ink-4); font-variant-numeric:lining-nums }
+  .rh { display:flex; justify-content:space-between; gap:var(--s-6); padding-bottom:var(--s-4); margin-bottom:var(--s-11); border-bottom:1px solid var(--hairline) }
+  .rh b { font-weight:400; color:var(--ink-3) }
+  .folio { margin-top:auto; padding-top:var(--s-11); text-align:center; font:400 14px/1 var(--font-book); color:var(--ink-4); font-variant-numeric:lining-nums }
   .slide :is(h2, h3, p, li) { font-family:var(--font-book); font-weight:400; letter-spacing:-.005em; text-wrap:pretty }
   .slide h2 { font-size:48px; line-height:1.03; letter-spacing:-.02em; text-wrap:balance; margin:var(--s-5) 0 0; max-width:20ch }
   .slide h3 { font-size:38px; line-height:1.06; letter-spacing:-.018em; text-wrap:balance; margin:var(--s-4) 0 0 }
   .slide .lead { font-size:21px; line-height:1.5; color:var(--ink-2); margin:var(--s-6) 0 0; max-width:36em }
   .slide p { margin:var(--s-5) 0 0; font-size:17px; line-height:1.6; color:var(--ink) }
   .slide p.kontext { color:var(--ink-3) }
+  .chapter .body p:not(.lead) { hyphens:auto; -webkit-hyphens:auto }
+  .chapter .body p:not(.lead) + p { margin-top:0; text-indent:1.5em }
+  @media (min-width:821px) { .chapter .body p:not(.lead) { text-align:justify } }
+  .chapter .body p.gestaltning { text-indent:0; margin-block:var(--s-5) }
   .slide p.gestaltning { color:var(--ink-3); padding-left:var(--s-7); box-shadow:inset 2px 0 0 var(--rule) }
   .slide sup { line-height:0 }
-  .slide sup a { display:inline-block; min-width:17px; height:17px; padding:0 4px; margin-left:3px; border-radius:var(--r-pill); background:var(--wash); font:500 10.5px/17px var(--font-ui); text-align:center; text-decoration:none; color:var(--ink-3); vertical-align:baseline; position:relative; top:-.45em; transition:background var(--t-color), color var(--t-color) }
-  .slide sup a:hover { background:var(--ink); color:var(--on-ink) }
+  .slide sup a { display:inline-block; min-width:10px; padding:0 2px; margin-left:1px; font:500 10.5px/1 var(--font-ui); text-align:center; text-decoration:none; text-indent:0; color:var(--ink-4); position:relative; top:-.55em; transition:color var(--t-color) }
+  .slide sup a:hover { color:var(--ink); text-decoration:underline }
 
   .chapter { display:grid; grid-template-columns:minmax(260px, 380px) minmax(0, 1fr) minmax(240px, 320px); grid-template-areas:"fig body side"; gap:var(--s-12); align-items:start }
-  .who-fig { grid-area:fig; margin:0 }
+  .who-fig { grid-area:fig; margin:0; padding:var(--s-4); box-shadow:inset 0 0 0 1px var(--hairline) }
   .chapter .body { grid-area:body; max-width:44em }
   .side { grid-area:side; display:grid; gap:var(--s-8) }
   .side .family { margin:0; padding:0; border:0 }
   .side .figs { margin:0; flex-direction:column }
   .side .figs figure { max-width:none }
   @media (max-width:1200px) { .chapter { grid-template-columns:minmax(220px, 320px) minmax(0, 1fr); grid-template-areas:"fig body" "side body"; grid-template-rows:auto 1fr; row-gap:var(--s-8) } }
-  .who-fig figcaption { margin-top:var(--s-3); font-size:12px; color:var(--ink-4); min-height:1em }
-  .pt { display:block; width:100%; aspect-ratio:1; overflow:hidden; object-fit:cover; border-radius:var(--r-row); mix-blend-mode:multiply; background:#f6f3ec }
+  .who-fig figcaption { margin-top:var(--s-4); font:400 13px/1.4 var(--font-book); color:var(--ink-4); text-align:center; min-height:1em }
+  .pt { display:block; width:100%; aspect-ratio:1; overflow:hidden; object-fit:cover; border-radius:var(--r-bar); mix-blend-mode:multiply; background:#f6f3ec }
   .pt.empty { padding:0; display:grid; place-content:center; justify-items:center; gap:var(--s-6); mix-blend-mode:normal; background:var(--surface) }
   .pt.empty span { font:400 64px/1 var(--font-book); color:var(--ink-5) }
   .pt.busy span { animation:pulse 1.6s ease-in-out infinite }
-  .chap-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-5); font-size:13px; color:var(--ink-4) }
+  .chap-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-6) }
+  .chap-meta .caps:first-child { color:var(--ink-3) }
   .chap-meta .linkish { font-weight:500; color:var(--ink) }
   .chap-meta .yrs { font-variant-numeric:tabular-nums lining-nums }
   .slide .who-title { max-width:none; margin-top:var(--s-4) }
@@ -208,9 +227,10 @@
   .who-name { display:block; margin-top:var(--s-3); font-size:40px; line-height:1.08; letter-spacing:-.02em; color:var(--ink) }
   .era-who { margin-top:var(--s-4); font-size:14px; color:var(--ink-4) }
   .era-who .linkish { color:var(--ink-3) }
-  .chapter h3 { font-size:24px; line-height:1.2; color:var(--ink-3); margin-top:var(--s-8); padding-top:var(--s-6); border-top:1px solid var(--hairline) }
+  .chapter h3 { font-size:24px; line-height:1.2; color:var(--ink-3); margin-top:var(--s-8); padding-top:var(--s-7); border-top:1px solid var(--hairline) }
+  .chapter .lead::first-line { font-variant-caps:all-small-caps; letter-spacing:.05em }
   .family { display:grid; grid-template-columns:auto 1fr; gap:var(--s-3) var(--s-6); margin:var(--s-8) 0 0; padding-top:var(--s-6); border-top:1px solid var(--hairline); font-size:14px }
-  .family dt { color:var(--ink-4) }
+  .family dt { font:400 11.5px/1.75 var(--font-book); letter-spacing:.14em; text-transform:uppercase; color:var(--ink-4) }
   .family dd { margin:0; display:flex; flex-wrap:wrap; gap:var(--s-1) var(--s-4); color:var(--ink) }
   .family .linkish { color:var(--ink); text-align:left }
   .family .linkish.next { font-weight:500; text-decoration:underline; text-decoration-color:var(--ink) }
@@ -218,7 +238,7 @@
   .facts-list { list-style:none; padding:0; margin:var(--s-8) 0 var(--s-4); border-top:1px solid var(--hairline) }
   .facts-list li { padding:var(--s-4) 0 var(--s-4) 20px; text-indent:-20px; border-bottom:1px solid var(--hairline); font-size:17px; line-height:1.45; color:var(--ink) }
   .facts-list sup a { text-indent:0 }
-  .facts-list li::before { content:""; display:inline-block; width:6px; height:6px; margin:0 14px 0 0; border-radius:50%; background:var(--ink); vertical-align:.2em }
+  .facts-list li::before { content:"–"; display:inline-block; width:20px; color:var(--ink-4) }
   .figs { display:flex; gap:var(--s-3); margin-top:var(--s-6) }
   .figs:empty { display:none }
   .figs figure { flex:1; max-width:50%; margin:0 }
@@ -240,7 +260,7 @@
   .g-item:active { scale:.97 }
   .g-item b { font-weight:500; color:var(--ink) }
   .cover-key { margin-top:var(--s-8) }
-  .deck-time { position:sticky; top:var(--h-topbar); z-index:5; background:color-mix(in srgb, #fdfcf9 88%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-radius:var(--r-card) var(--r-card) 0 0; display:grid; grid-template-columns:auto 1fr; gap:var(--s-8); align-items:center; padding:var(--s-6) var(--s-13) var(--s-5); border-bottom:1px solid var(--hairline) }
+  .deck-time { display:grid; grid-template-columns:auto 1fr; gap:var(--s-8); align-items:center; margin:calc(-1 * var(--s-6)) 0 var(--s-10) }
   .dt-years { font:400 28px/1 var(--font-book); letter-spacing:-.015em; color:var(--ink); font-variant-numeric:lining-nums tabular-nums; min-width:6.2em }
   .dt-track { position:relative; height:32px }
   .dt-track::before { content:""; position:absolute; left:0; right:0; top:12px; border-top:1px solid var(--rule) }
@@ -262,7 +282,7 @@
   .compact .lrow { padding-block:3px }
   .lname { display:flex; align-items:center; gap:var(--s-4); min-width:0; font-size:14px; color:var(--ink) }
   .lname > span { min-width:0 }
-  .lname b { display:block; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .lname b { display:block; font:400 15.5px/1.3 var(--font-book); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .lname small { display:block; font-size:12px; color:var(--ink-4); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .lname .pt { width:26px; height:26px; flex:none; aspect-ratio:auto; border-radius:50% }
   .lname .pt.empty span { font-size:11px }
@@ -303,7 +323,8 @@
   .story-empty p { max-width:440px; margin:0 auto; color:var(--ink-3); line-height:1.6 }
   @keyframes rise { from { opacity:0; translate:0 10px } }
   @media (max-width:820px) {
-    .slide { padding:var(--s-10) var(--s-8) }
+    .slide { padding:var(--s-7) var(--s-8) var(--s-6) } .cover { padding-block:var(--s-10) }
+    .rh { margin-bottom:var(--s-9) } .rh > :first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
     .chapter { grid-template-columns:1fr; grid-template-areas:"fig" "body" "side"; gap:var(--s-8) }
     .who-fig { max-width:180px }
     .who-fig .pt.empty .btn { display:none }
@@ -314,7 +335,7 @@
     .cover-foot .key { margin:var(--s-4) 0 0 }
     .lchart, .lchart.compact { --lab:110px }
     .cover-hero { grid-template-columns:1fr; gap:var(--s-9) } .cover h2 { font-size:42px } .gallery { grid-template-columns:repeat(5, 1fr) } .g-item span { display:none }
-    .deck-time { padding:var(--s-5) var(--s-8) var(--s-4); gap:var(--s-5) } .dt-years { font-size:20px; min-width:0 } .lname small { display:none } .slide .subtitle { font-size:21px }
+    .deck-time { grid-template-columns:1fr; gap:var(--s-3); margin:calc(-1 * var(--s-4)) 0 var(--s-8) } .lname b { font-size:14px } .dt-years { font-size:20px; min-width:0 } .lname small { display:none } .slide .subtitle { font-size:21px }
     .axis em:nth-child(even) { display:none }
     .questions li { flex-direction:column; gap:var(--s-2) }
     .deck-nav { padding:var(--s-4) var(--s-5) }
@@ -377,6 +398,7 @@
       <button data-view="story" aria-pressed="false">Berättelse</button>
     </nav>
     <button class="live" id="live" hidden><i></i><span>Forskar</span></button>
+    <a class="tools-link" href="https://granqvistsanna-web.github.io/">Verktyg</a>
   </div>
 </header>
 
@@ -862,7 +884,7 @@ $("download").onclick = () => {
 };
 
 // ---------- Berättelse som bildspel: omslag, en bild per generation, frågor ----------
-let story = null, slide = 0;
+let story = null, slide = 0, deckFull = false;
 const TYP = { belagt: "Belagt i källor", kontext: "Tidskontext", gestaltning: "Gestaltning, inte belagt" };
 const portraits = new Map(); // id → objekt-URL, null om det saknas, "ritar" medan det ritas
 
@@ -886,6 +908,9 @@ async function drawPortraits(list = drawable()) {
 }
 
 const pill = (p, n) => { const x = p?.kallor[n - 1]; return x && h("sup", {}, h("a", x.url ? { href: x.url, target: "_blank", rel: "noopener", title: x.titel || x.referens } : { title: x.titel || x.referens }, n)); };
+// Anans nummer enligt Kekulé: utgångspunkten är 1, en fars nummer är barnets gånger två, en mors därtill plus ett.
+const ana = (path) => path?.every(Boolean) ? path.reduce((n, k) => 2 * n + (k === "k" ? 1 : 0), 1) : null;
+const roman = (n) => [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].reduce((r, [v, l]) => { while (n >= v) { r += l; n -= v; } return r; }, "");
 const initials = (name) => name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).slice(0, 2).map((w) => w[0]).join("");
 
 function portraitEl(k, p, size) {
@@ -914,14 +939,14 @@ function chapterSlide(k, info) {
   const fam = [["Föräldrar", (p?.foraldrar ?? []).map(P).filter(Boolean)], [partners.length > 1 ? "Barn med" : "Partner", partners.map(P)], ["Barn", kids]].filter(([, list]) => list.length);
   const family = fam.length > 0 && h("dl", { class: "family" }, fam.map(([label, list]) => [h("dt", {}, label), h("dd", {}, list.map(who))]));
   const born = p && [year(p.fodd.datum), p.fodd.ort].filter(Boolean).join(" i ");
-  return h("section", { class: "slide chapter" },
+  return h("section", { class: "slide" }, h("div", { class: "chapter" },
     h("figure", { class: "who-fig" }, portraitEl(k, p, "big"),
       h("figcaption", {}, portraits.get(k.person) && portraits.get(k.person) !== "ritar" ? "Tecknad tolkning, inget verkligt porträtt" : "")),
     h("div", { class: "side" }, family, figs),
     h("div", { class: "body" },
       h("div", { class: "chap-meta" },
-        path && h("span", {}, relation(path) ?? `Led ${path.length}`),
-        path && h("span", {}, `Generation ${path.length} bakåt`)),
+        ana(path) && h("span", { class: "caps", title: "Anans nummer enligt Kekulé" }, `Ana ${ana(path)}`),
+        path && h("span", { class: "caps" }, relation(path) ?? `Led ${path.length}`)),
       h("h2", { class: "who-title" },
         p && span(p) && h("span", { class: "era" }, span(p)),
         h("span", { class: "who-name" }, p?.namn ?? k.person)),
@@ -929,7 +954,7 @@ function chapterSlide(k, info) {
       h("h3", {}, k.rubrik),
       k.ingress && h("p", { class: "lead" }, k.ingress),
       k.punkter?.length > 0 && h("ul", { class: "facts-list" }, k.punkter.map((x) => h("li", {}, x.text, x.kallor.map((n) => pill(p, n))))),
-      k.stycken.map((s) => h("p", { class: s.typ, title: TYP[s.typ] }, s.text, s.kallor.map((n) => pill(p, n))))));
+      k.stycken.map((s) => h("p", { class: s.typ, title: TYP[s.typ] }, s.text, s.kallor.map((n) => pill(p, n)))))));
 }
 
 async function renderStory() {
@@ -956,7 +981,7 @@ async function renderStory() {
   const cover = h("section", { class: "slide cover" },
     h("div", { class: `cover-hero ${drawn.length ? "" : "solo"}` },
       h("div", { class: "cover-text" },
-        h("div", { class: "micro" }, `${story.kapitel.length} generationer · ${lr.length ? `${lr[0].start}–${new Date().getFullYear()}` : ""}`),
+        h("div", { class: "caps" }, `${story.kapitel.length} generationer · ${lr.length ? `${lr[0].start}–${new Date().getFullYear()}` : ""}`),
         h("h2", {}, t1),
         t2 && h("p", { class: "subtitle" }, t2[0].toUpperCase() + t2.slice(1)),
         h("p", { class: "lead" }, story.inledning),
@@ -968,27 +993,28 @@ async function renderStory() {
     lineChart(info, first, true),
     h("div", { class: "key cover-key" }, h("span", {}, `Skriven ${new Date(story.date).toLocaleDateString("sv-SE", { dateStyle: "long" })}`), Object.entries(TYP).map(([k, v]) => h("span", {}, h("i", { class: k }), v))));
   const chart = h("section", { class: "slide chart" },
-    h("div", { class: "micro" }, "Släktlinjen"),
     h("h2", {}, `${(story.linje ?? []).filter(P).length} generationer på en tidslinje`),
     h("p", { class: "lead" }, "Varje stapel är ett liv. Klicka på en rad för att gå till den personens bild."),
     lineChart(info, first, false));
   const questions = story.fragor.length > 0 && h("section", { class: "slide questions" },
-    h("div", { class: "micro" }, "Sist"),
     h("h2", {}, "Det källorna inte berättar"),
     h("ul", {}, story.fragor.map((f) => h("li", {}, h("span", {}, f.fraga), P(f.person) && h("button", { class: "linkish more", onclick: () => {
       $("question").value = `${f.fraga} Det gäller ${P(f.person).namn}${span(P(f.person)) ? ` (${span(P(f.person))})` : ""}.`; show("research"); $("question").focus(); } }, "Forska på detta")))));
-  const deck = [{ el: cover, label: "Omslag" }, { el: chart, label: "Släktlinjen" },
-    ...story.kapitel.map((k) => ({ el: chapterSlide(k, info), label: P(k.person)?.namn ?? k.rubrik, years: P(k.person) && span(P(k.person)), person: k.person })),
-    questions && { el: questions, label: "Frågor" }].filter(Boolean);
+  const deck = [{ el: cover, label: "Omslag" }, { el: chart, label: "Släktlinjen", head: "Släktlinjen" },
+    ...story.kapitel.map((k) => ({ el: chapterSlide(k, info), label: P(k.person)?.namn ?? k.rubrik, years: P(k.person) && span(P(k.person)), person: k.person,
+      head: info.get(k.person) ? `Generation ${roman(info.get(k.person).length)}` : P(k.person)?.namn })),
+    questions && { el: questions, label: "Frågor", head: "Sist" }].filter(Boolean);
+  // Boksidor: sidhuvud med bokens titel och generation, sidnummer längst ner. Omslaget är titelsidan och får inget av dem.
+  deck.forEach((d, i) => i > 0 && (d.el.prepend(h("header", { class: "rh caps" }, h("b", {}, t1), h("span", {}, d.head))), d.el.append(h("div", { class: "folio" }, i + 1))));
   slide = Math.max(0, Math.min(slide, deck.length - 1));
   deck.forEach((d, i) => (d.el.hidden = i !== slide));
   const cur = deck[slide];
-  $("story").className = "deck";
+  $("story").className = `deck ${deckFull ? "full" : ""}`;
   // Tidslinjen överst: alla generationer som prickar på årsaxeln, bildens person som stapel med årtal.
   const { rows, now, min, x } = lifeRows();
   const active = rows.find((r) => r.id === cur.person);
   const ticks = []; for (let y = min; y <= now; y += 50) ticks.push(y);
-  const timeline = h("header", { class: "deck-time" },
+  const timeline = h("div", { class: "deck-time" },
     h("div", { class: "dt-years" }, active ? (span(active.p) || `ca ${active.start}–${active.open ? "" : active.end}`) : `${rows.find((r) => r.start != null)?.start ?? min}–${now}`),
     h("div", { class: "dt-track" },
       ticks.map((y) => h("em", { style: `left:${x(y)}%` }, y % 100 ? "" : y)),
@@ -997,12 +1023,14 @@ async function renderStory() {
         const ch = story.kapitel.findIndex((k) => k.person === r.id);
         return h("button", { class: `dt-dot ${r.id === cur.person ? "on" : ""}`, style: `left:${x(r.start)}%`, title: `${r.p.namn} ${span(r.p)}`, "aria-label": r.p.namn, onclick: () => ch >= 0 && go(first + ch) });
       })));
-  $("story").replaceChildren(timeline, h("div", { class: "deck-stage" }, deck.map((d) => d.el)),
+  if (slide > 0) cur.el.querySelector(".rh").after(timeline); // tidslinjen hör till boksidan, under sidhuvudet
+  $("story").replaceChildren(h("div", { class: "deck-stage" }, deck.map((d) => d.el)),
     h("nav", { class: "deck-nav", "aria-label": "Bildspel" },
       h("button", { class: "btn quiet sm", onclick: () => go(slide - 1), disabled: slide === 0, "aria-label": "Föregående" }, "←"),
       h("div", { class: "ticks" }, deck.map((d, i) => h("button", { "aria-label": d.label, title: d.label, "aria-current": i === slide ? "step" : null, onclick: () => go(i) }))),
       h("span", { class: "count" }, h("b", {}, cur.label), cur.years ? ` ${cur.years}` : "", ` · ${slide + 1} / ${deck.length}`),
-      h("button", { class: "btn quiet sm", onclick: () => go(slide + 1), disabled: slide === deck.length - 1, "aria-label": "Nästa" }, "→")));
+      h("button", { class: "btn quiet sm", onclick: () => go(slide + 1), disabled: slide === deck.length - 1, "aria-label": "Nästa" }, "→"),
+      h("button", { class: "btn quiet sm fs", onclick: () => setDeckFull(!deckFull), title: deckFull ? "Esc" : null }, deckFull ? "Stäng helskärm" : "Helskärm")));
 }
 
 // Livsår för släktlinjen på en gemensam axel; okända år uppskattas från barn eller förälder.
@@ -1043,12 +1071,21 @@ function lineChart(info, first, compact) {
     }),
     h("div", { class: "lrow axis" }, h("span", {}), h("span", { class: "ltrack" }, ticks.map((y) => h("em", { style: `left:${x(y)}%` }, y)))));
 }
-function go(i) { slide = i; renderStory(); $("story").scrollIntoView({ block: "nearest" }); }
+function go(i) { slide = i; renderStory(); if (deckFull) $("story").scrollTop = 0; else $("story").scrollIntoView({ block: "nearest" }); }
+// Helskärm: hela webbläsaren där det går, annars fyller bildspelet fönstret.
+function setDeckFull(on) {
+  deckFull = on;
+  if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+  else if (document.fullscreenElement) document.exitFullscreen();
+  renderStory();
+}
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && deckFull) setDeckFull(false); });
 
 document.addEventListener("keydown", (e) => {
   if ($("view-story").hidden || e.target.closest("input, select, textarea") || !story?.kapitel) return;
   if (e.key === "ArrowRight") go(slide + 1);
   if (e.key === "ArrowLeft") go(Math.max(0, slide - 1));
+  if (e.key === "Escape" && deckFull) setDeckFull(false);
 });
 let swipeX = null;
 $("story").addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") swipeX = e.clientX; });
