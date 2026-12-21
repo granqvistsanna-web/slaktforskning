@@ -196,7 +196,7 @@
   @media (max-width:1200px) { .chapter { grid-template-columns:minmax(220px, 320px) minmax(0, 1fr); grid-template-areas:"fig body" "side body"; grid-template-rows:auto 1fr; row-gap:var(--s-8) } }
   .who-fig figcaption { margin-top:var(--s-3); font-size:12px; color:var(--ink-4); min-height:1em }
   .pt { display:block; width:100%; aspect-ratio:1; overflow:hidden; object-fit:cover; border-radius:var(--r-row); mix-blend-mode:multiply; background:#f6f3ec }
-  .pt.empty { display:grid; place-content:center; justify-items:center; gap:var(--s-6); mix-blend-mode:normal; background:var(--surface) }
+  .pt.empty { padding:0; display:grid; place-content:center; justify-items:center; gap:var(--s-6); mix-blend-mode:normal; background:var(--surface) }
   .pt.empty span { font:400 64px/1 var(--font-book); color:var(--ink-5) }
   .pt.busy span { animation:pulse 1.6s ease-in-out infinite }
   .chap-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-5); font-size:13px; color:var(--ink-4) }
@@ -228,12 +228,32 @@
   .figs a:hover img { scale:1.04 }
 
   .cover { align-self:center }
-  .strip { display:flex; gap:var(--s-4); margin-top:var(--s-11); overflow-x:auto; padding-bottom:var(--s-2); scrollbar-width:none }
-  .strip-item { flex:none; width:76px; border:0; background:none; padding:0; cursor:pointer; text-align:center; font:500 11.5px/1 var(--font-ui); color:var(--ink-4); transition:scale var(--t-press) var(--spring-soft) }
-  .strip-item:hover { color:var(--ink) }
-  .strip-item:active { scale:.96 }
-  .strip-item .pt { width:76px; height:76px; aspect-ratio:auto; border-radius:50%; margin-bottom:var(--s-3); overflow:hidden }
-  .strip-item .pt.empty span { font-size:22px }
+  .slide .subtitle { margin:var(--s-4) 0 0; font-size:28px; line-height:1.25; letter-spacing:-.012em; color:var(--ink-3); max-width:30ch; text-wrap:balance }
+  .cover h2 { line-height:1.08 }
+  .chart h2 { max-width:none }
+  .lchart { --lab:280px; margin-top:var(--s-10); display:grid; gap:2px }
+  .lchart.compact { --lab:220px; margin-top:var(--s-11); gap:0 }
+  .lrow { display:grid; grid-template-columns:var(--lab) 1fr; gap:var(--s-6); align-items:center; width:100%; border:0; background:none; padding:var(--s-2) var(--s-3); margin:0 calc(-1 * var(--s-3)); width:calc(100% + 2 * var(--s-3)); border-radius:var(--r-bar); text-align:left; font:inherit; color:inherit; cursor:pointer; transition:background var(--t-color) }
+  .lrow:hover { background:var(--wash) }
+  .lrow.axis { cursor:default; padding-top:var(--s-3) } .lrow.axis:hover { background:none }
+  .compact .lrow { padding-block:3px }
+  .lname { display:flex; align-items:center; gap:var(--s-4); min-width:0; font-size:14px; color:var(--ink) }
+  .lname > span { min-width:0 }
+  .lname b { display:block; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .lname small { display:block; font-size:12px; color:var(--ink-4); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .lname .pt { width:26px; height:26px; flex:none; aspect-ratio:auto; border-radius:50% }
+  .lname .pt.empty span { font-size:11px }
+  .ltrack { position:relative; height:30px; background:repeating-linear-gradient(to right, var(--hairline) 0 1px, transparent 1px var(--step)) }
+  .compact .ltrack { height:26px }
+  .ltrack i { position:absolute; top:50%; height:12px; translate:0 -50%; border-radius:6px; background:var(--ink); transition:background var(--t-color) }
+  .compact .ltrack i { height:8px; border-radius:4px }
+  .lrow:hover .ltrack i { background:var(--signal) }
+  .ltrack i.open { background:linear-gradient(to right, var(--ink) 75%, rgba(var(--ink-rgb), .15)) }
+  .ltrack i.guess { background:linear-gradient(to right, rgba(var(--ink-rgb), .15), var(--ink) 30%) }
+  .ltrack i.guess.open { background:rgba(var(--ink-rgb), .2) }
+  .axis .ltrack { height:16px; background:none }
+  .axis em { position:absolute; translate:-50% 0; font:400 11px/16px var(--font-ui); font-style:normal; color:var(--ink-4); font-variant-numeric:tabular-nums }
+  .axis em:first-child { translate:0 0 }
   .cover-foot { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-4); margin-top:var(--s-11) }
   .cover-foot .key { margin:0 0 0 auto }
   .key { display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-7); font-size:13px; color:var(--ink-4) }
@@ -268,6 +288,8 @@
     .side .figs { flex-direction:row }
     .slide h2 { font-size:36px } .slide h3 { font-size:29px } .slide .lead { font-size:19px }
     .cover-foot .key { margin:var(--s-4) 0 0 }
+    .lchart, .lchart.compact { --lab:110px } .lname small { display:none } .slide .subtitle { font-size:21px }
+    .axis em:nth-child(even) { display:none }
     .questions li { flex-direction:column; gap:var(--s-2) }
     .deck-nav { padding:var(--s-4) var(--s-5) }
   }
@@ -905,32 +927,74 @@ async function renderStory() {
     return;
   }
   const missing = drawable().filter((k) => portraits.get(k.person) !== "ritar").length;
+  const first = 2; // omslag och släktlinje före kapitlen
+  const [, t1, t2] = story.titel.match(/^(.*?)(?:\s[–—-]\s|:\s)(.+)$/) ?? [, story.titel, null];
   const cover = h("section", { class: "slide cover" },
     h("div", { class: "micro" }, `Skriven ${new Date(story.date).toLocaleDateString("sv-SE", { dateStyle: "long" })} · ${story.kapitel.length} generationer`),
-    h("h2", {}, story.titel),
+    h("h2", {}, t1),
+    t2 && h("p", { class: "subtitle" }, t2[0].toUpperCase() + t2.slice(1)),
     h("p", { class: "lead" }, story.inledning),
-    h("div", { class: "strip" }, story.kapitel.map((k, i) => h("button", { class: "strip-item", title: P(k.person)?.namn, onclick: () => go(i + 1) },
-      portraitEl(k, P(k.person)), h("span", {}, span(P(k.person) ?? { fodd: {}, dod: {} }).split("–")[0] || "?")))),
+    lineChart(info, first, true),
     h("div", { class: "cover-foot" },
       h("button", { class: "btn", onclick: () => go(1) }, "Börja läsa"),
       missing > 0 && h("button", { class: "btn quiet", onclick: () => drawPortraits() }, `Rita ${missing} porträtt`),
       h("div", { class: "key" }, Object.entries(TYP).map(([k, v]) => h("span", {}, h("i", { class: k }), v)))));
+  const chart = h("section", { class: "slide chart" },
+    h("div", { class: "micro" }, "Släktlinjen"),
+    h("h2", {}, `${(story.linje ?? []).filter(P).length} generationer på en tidslinje`),
+    h("p", { class: "lead" }, "Varje stapel är ett liv. Klicka på en rad för att gå till den personens bild."),
+    lineChart(info, first, false));
   const questions = story.fragor.length > 0 && h("section", { class: "slide questions" },
     h("div", { class: "micro" }, "Sist"),
     h("h2", {}, "Det källorna inte berättar"),
     h("ul", {}, story.fragor.map((f) => h("li", {}, h("span", {}, f.fraga), P(f.person) && h("button", { class: "linkish more", onclick: () => {
       $("question").value = `${f.fraga} Det gäller ${P(f.person).namn}${span(P(f.person)) ? ` (${span(P(f.person))})` : ""}.`; show("research"); $("question").focus(); } }, "Forska på detta")))));
-  const slides = [cover, ...story.kapitel.map((k) => chapterSlide(k, info)), questions].filter(Boolean);
-  slide = Math.max(0, Math.min(slide, slides.length - 1));
-  slides.forEach((el, i) => (el.hidden = i !== slide));
-  const label = (i) => i === 0 ? "Omslag" : i === slides.length - 1 && questions ? "Frågor" : P(story.kapitel[i - 1].person)?.namn ?? `Kapitel ${i}`;
+  const deck = [{ el: cover, label: "Omslag" }, { el: chart, label: "Släktlinjen" },
+    ...story.kapitel.map((k) => ({ el: chapterSlide(k, info), label: P(k.person)?.namn ?? k.rubrik, years: P(k.person) && span(P(k.person)) })),
+    questions && { el: questions, label: "Frågor" }].filter(Boolean);
+  slide = Math.max(0, Math.min(slide, deck.length - 1));
+  deck.forEach((d, i) => (d.el.hidden = i !== slide));
+  const cur = deck[slide];
   $("story").className = "deck";
-  $("story").replaceChildren(h("div", { class: "deck-stage" }, slides),
+  $("story").replaceChildren(h("div", { class: "deck-stage" }, deck.map((d) => d.el)),
     h("nav", { class: "deck-nav", "aria-label": "Bildspel" },
       h("button", { class: "btn quiet sm", onclick: () => go(slide - 1), disabled: slide === 0, "aria-label": "Föregående" }, "←"),
-      h("div", { class: "ticks" }, slides.map((_, i) => h("button", { "aria-label": label(i), title: label(i), "aria-current": i === slide ? "step" : null, onclick: () => go(i) }))),
-      h("span", { class: "count" }, h("b", {}, label(slide)), slide > 0 && slide <= story.kapitel.length && span(P(story.kapitel[slide - 1].person) ?? { fodd: {}, dod: {} }) ? ` ${span(P(story.kapitel[slide - 1].person))}` : "", ` · ${slide + 1} / ${slides.length}`),
-      h("button", { class: "btn quiet sm", onclick: () => go(slide + 1), disabled: slide === slides.length - 1, "aria-label": "Nästa" }, "→")));
+      h("div", { class: "ticks" }, deck.map((d, i) => h("button", { "aria-label": d.label, title: d.label, "aria-current": i === slide ? "step" : null, onclick: () => go(i) }))),
+      h("span", { class: "count" }, h("b", {}, cur.label), cur.years ? ` ${cur.years}` : "", ` · ${slide + 1} / ${deck.length}`),
+      h("button", { class: "btn quiet sm", onclick: () => go(slide + 1), disabled: slide === deck.length - 1, "aria-label": "Nästa" }, "→")));
+}
+
+// Släktlinjen som tidslinje: en rad per generation, stapeln är personens liv på en gemensam årsaxel.
+function lineChart(info, first, compact) {
+  const now = new Date().getFullYear();
+  const rows = (story.linje ?? []).filter(P).map((id) => {
+    const p = P(id), b = +year(p.fodd.datum) || null, d = +year(p.dod.datum) || null;
+    return { id, p, start: b ?? (d && d - 60), end: d ?? (b && Math.min(now, b + 70)), open: !d, guess: !b };
+  });
+  rows.forEach((r, i) => { // okänt årtal: uppskatta från barnet i nästa led
+    const c = rows[i + 1]?.start;
+    if (r.start == null && c) Object.assign(r, { start: c - 30, end: r.end ?? c + 30, guess: true });
+  });
+  rows.forEach((r, i) => { // inga årtal alls: ungefär 30 år efter föräldern, öppen fram till i dag
+    const pr = rows[i - 1]?.start;
+    if (r.start == null && pr) Object.assign(r, { start: pr + 30, end: Math.min(now, pr + 100), guess: true, open: true });
+  });
+  const known = rows.filter((r) => r.start != null);
+  if (!known.length) return null;
+  const min = Math.floor(Math.min(...known.map((r) => r.start)) / 50) * 50, step = compact ? 100 : 50;
+  const x = (y) => ((y - min) / (now - min)) * 100;
+  const ticks = []; for (let y = min; y <= now; y += step) ticks.push(y);
+  return h("div", { class: `lchart ${compact ? "compact" : ""}`, style: `--step:${(step / (now - min)) * 100}%` },
+    rows.map((r) => {
+      const ch = story.kapitel.findIndex((k) => k.person === r.id);
+      const path = info.get(r.id);
+      return h("button", { class: "lrow", title: `${r.p.namn} ${span(r.p)}`, onclick: () => (ch >= 0 ? go(first + ch) : showInTree(r.id)) },
+        h("span", { class: "lname" }, compact && portraitEl({ person: r.id }, r.p),
+          h("span", {}, h("b", {}, r.p.namn), !compact && h("small", {}, [path && (relation(path) ?? `Led ${path.length}`), span(r.p)].filter(Boolean).join(" · ")))),
+        h("span", { class: "ltrack" }, r.start != null && h("i", { class: [r.open && "open", r.guess && "guess"].filter(Boolean).join(" "),
+          style: `left:${x(r.start)}%; width:${Math.max(0.8, x(r.end) - x(r.start))}%` })));
+    }),
+    h("div", { class: "lrow axis" }, h("span", {}), h("span", { class: "ltrack" }, ticks.map((y) => h("em", { style: `left:${x(y)}%` }, y)))));
 }
 function go(i) { slide = i; renderStory(); $("story").scrollIntoView({ block: "nearest" }); }
 
