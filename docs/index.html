@@ -43,7 +43,7 @@
   .tools-link { margin-left:auto; font-size:13px; font-weight:500; color:var(--ink-3); text-decoration:none; white-space:nowrap; transition:color var(--t-color) }
   .tools-link:hover { color:var(--ink) }
   .live:not([hidden]) + .tools-link { margin-left:0 }
-  @media (max-width:640px) { .topbar-in { gap:var(--s-4) } .mark span { display:none } }
+  @media (max-width:640px) { .topbar-in { gap:var(--s-4) } .mark span { display:none } .seg button { padding:0 10px } }
 
   .page { margin:0 auto; padding:0 max(var(--gutter), env(safe-area-inset-left, 0px)) 96px }
   .intro { padding:var(--s-9) 0 var(--s-7); display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-7) }
@@ -203,7 +203,7 @@
   .chapter .part p { margin:var(--s-5) 0 0; text-wrap:pretty }
   .chapter .part .facts-list { margin:0; border-top:0 }
   .chapter .part.gestaltning p { padding-left:var(--s-7) }
-  .slide p.gestaltning { color:var(--ink-3); padding-left:var(--s-7); box-shadow:inset 2px 0 0 var(--rule) }
+  .slide p.gestaltning { color:var(--ink-3); padding-left:var(--s-7); box-shadow:inset 3px 0 0 var(--ink-4) }
   .slide sup { line-height:0 }
   .slide sup a { display:inline-block; min-width:10px; padding:0 2px; margin-left:1px; font:500 10.5px/1 var(--font-ui); text-align:center; text-decoration:none; text-indent:0; color:var(--ink-4); position:relative; top:-.55em; transition:color var(--t-color) }
   .slide sup a:hover { color:var(--ink); text-decoration:underline }
@@ -342,6 +342,8 @@
     .axis em:nth-child(even) { display:none }
     .questions li { flex-direction:column; gap:var(--s-2) }
     .deck-nav { padding:var(--s-4) var(--s-5) }
+    .deck-nav .count { max-width:none } .deck-nav .count b, .deck-nav .count .star { display:none } .deck-nav .count { font-size:0 } .deck-nav .count::after { content:attr(data-n); font-size:13px }
+    .rh { gap:var(--s-4); letter-spacing:.1em; font-size:11px } .rh > :last-child { white-space:nowrap }
   }
   @media (prefers-reduced-motion:reduce) { .slide { animation:none } }
 
@@ -960,7 +962,7 @@ function chapterSlide(k, info) {
       p && h("div", { class: "era-who" }, born && `Född ${born}`, born && star(), h("button", { class: "linkish", onclick: () => showInTree(p.id) }, "Visa i trädet")),
       h("h3", {}, k.rubrik),
       k.ingress && h("p", { class: "lead" }, k.ingress),
-      k.punkter?.length > 0 && h("section", { class: "part" }, h("h4", { class: "caps" }, "I korthet"),
+      k.punkter?.length > 0 && h("section", { class: "part" }, h("h4", { class: "caps" }, "Sammanfattning"),
         h("ul", { class: "facts-list" }, k.punkter.map((x) => h("li", {}, x.text, x.kallor.map((n) => pill(p, n)))))),
       // Stycken av samma slag samlas under en underrubrik: belagt, tiden och bygden, inlevelse.
       k.stycken.reduce((groups, st) => (groups.at(-1)?.typ === st.typ ? groups.at(-1).list.push(st) : groups.push({ typ: st.typ, list: [st] }), groups), [])
@@ -1046,7 +1048,7 @@ async function renderStory() {
     h("nav", { class: "deck-nav", "aria-label": "Bildspel" },
       h("button", { class: "btn quiet sm", onclick: () => go(slide - 1), disabled: slide === 0, "aria-label": "Föregående" }, "←"),
       h("div", { class: "ticks" }, deck.map((d, i) => h("button", { "aria-label": d.label, title: d.label, "aria-current": i === slide ? "step" : null, onclick: () => go(i) }))),
-      h("span", { class: "count" }, h("b", {}, cur.label), cur.years ? ` ${cur.years}` : "", star(), `${slide + 1} / ${deck.length}`),
+      h("span", { class: "count", "data-n": `${slide + 1} / ${deck.length}` }, h("b", {}, cur.label), cur.years ? ` ${cur.years}` : "", star(), `${slide + 1} / ${deck.length}`),
       h("button", { class: "btn quiet sm", onclick: () => go(slide + 1), disabled: slide === deck.length - 1, "aria-label": "Nästa" }, "→"),
       h("button", { class: "btn quiet sm fs", onclick: () => setDeckFull(!deckFull), title: deckFull ? "Esc" : null }, deckFull ? "Stäng helskärm" : "Helskärm")));
 }
@@ -1132,6 +1134,7 @@ $("storyWrite").onclick = async () => {
 // ---------- Navigering ----------
 function show(view) {
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-pressed", b.dataset.view === view);
+  document.querySelector(`#tabs [data-view=${view}]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }); // mobil: aktiv flik syns
   for (const s of document.querySelectorAll("main section[id^=view-]")) s.hidden = s.id !== `view-${view}`;
   ({ tree: renderTree, people: renderPeople, sources: renderSources, research: renderRuns, story: renderStory })[view]();
   renderDetail();
