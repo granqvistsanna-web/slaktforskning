@@ -964,7 +964,7 @@ function chapterSlide(k, info) {
 async function renderStory() {
   if (story === null) {
     story = await api("/story").catch(() => ({}));
-    await Promise.all((story.kapitel ?? []).filter((k) => !portraits.has(k.person)).map(async (k) => portraits.set(k.person, await loadPortrait(k.person).catch(() => null))));
+    await Promise.all([...(story.kapitel ?? []), ...children(book.root).map((c) => ({ person: c.id }))].filter((k) => !portraits.has(k.person)).map(async (k) => portraits.set(k.person, await loadPortrait(k.person).catch(() => null))));
   }
   const info = lineage();
   const line = [...info.entries()].filter(([id]) => id !== book.root).sort((a, b) => b[1].length - a[1].length);
@@ -1007,7 +1007,14 @@ async function renderStory() {
   const deck = [{ el: cover, label: "Omslag" }, { el: chart, label: "Släktlinjen", head: "Släktlinjen" },
     ...story.kapitel.map((k) => ({ el: chapterSlide(k, info), label: P(k.person)?.namn ?? k.rubrik, years: P(k.person) && span(P(k.person)), person: k.person,
       head: info.get(k.person) ? `Generation ${roman(info.get(k.person).length)}` : P(k.person)?.namn })),
-    questions && { el: questions, label: "Frågor", head: "Sist" }].filter(Boolean);
+    questions && { el: questions, label: "Frågor", head: "Sist" },
+    // Sista bilden: nästa generation, barnen till utgångspunkten.
+    ...children(book.root).map((c) => {
+      const born = c.fodd.datum && /^\d{4}-\d{2}-\d{2}$/.test(c.fodd.datum) ? new Date(c.fodd.datum).toLocaleDateString("sv-SE", { dateStyle: "long" }) : year(c.fodd.datum);
+      const k = { person: c.id, rubrik: "Nästa generation", stycken: [],
+        ingress: `${c.namn.split(" ")[0]}${born ? ` föddes ${born}` : ""}. Med ${c.kon === "m" ? "honom" : c.kon === "k" ? "henne" : "barnet"} börjar nästa led i släkten.` };
+      return { el: chapterSlide(k, info), label: c.namn, years: span(c), person: c.id, head: "Nästa generation" };
+    })].filter(Boolean);
   // Boksidor: sidhuvud med bokens titel och generation, sidnummer längst ner. Omslaget är titelsidan och får inget av dem.
   deck.forEach((d, i) => i > 0 && (d.el.prepend(h("header", { class: "rh caps" }, h("b", {}, t1), h("span", {}, d.head))), d.el.append(h("div", { class: "folio" }, i + 1))));
   slide = Math.max(0, Math.min(slide, deck.length - 1));
