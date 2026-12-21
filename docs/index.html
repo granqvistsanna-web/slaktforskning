@@ -198,9 +198,11 @@
   .slide p { margin:var(--s-5) 0 0; font-size:17px; line-height:1.6; color:var(--ink) }
   .slide p.kontext { color:var(--ink-3) }
   .chapter .body p:not(.lead) { hyphens:auto; -webkit-hyphens:auto }
-  .chapter .body p:not(.lead) + p { margin-top:0; text-indent:1.5em }
-  @media (min-width:821px) { .chapter .body p:not(.lead) { text-align:justify } }
-  .chapter .body p.gestaltning { text-indent:0; margin-block:var(--s-5) }
+  .chapter .part { margin-top:var(--s-10) }
+  .chapter .part h4 { margin:0 0 var(--s-3); padding-bottom:var(--s-3); border-bottom:1px solid var(--hairline); color:var(--ink-3) }
+  .chapter .part p { margin:var(--s-5) 0 0; text-wrap:pretty }
+  .chapter .part .facts-list { margin:0; border-top:0 }
+  .chapter .part.gestaltning p { padding-left:var(--s-7) }
   .slide p.gestaltning { color:var(--ink-3); padding-left:var(--s-7); box-shadow:inset 2px 0 0 var(--rule) }
   .slide sup { line-height:0 }
   .slide sup a { display:inline-block; min-width:10px; padding:0 2px; margin-left:1px; font:500 10.5px/1 var(--font-ui); text-align:center; text-decoration:none; text-indent:0; color:var(--ink-4); position:relative; top:-.55em; transition:color var(--t-color) }
@@ -886,6 +888,7 @@ $("download").onclick = () => {
 
 // ---------- Berättelse som bildspel: omslag, en bild per generation, frågor ----------
 let story = null, slide = 0, deckFull = false;
+const PART = { belagt: "Ur källorna", kontext: "Tiden och bygden", gestaltning: "Kanske så här" };
 const TYP = { belagt: "Belagt i källor", kontext: "Tidskontext", gestaltning: "Gestaltning, inte belagt" };
 const portraits = new Map(); // id → objekt-URL, null om det saknas, "ritar" medan det ritas
 
@@ -957,8 +960,12 @@ function chapterSlide(k, info) {
       p && h("div", { class: "era-who" }, born && `Född ${born}`, born && star(), h("button", { class: "linkish", onclick: () => showInTree(p.id) }, "Visa i trädet")),
       h("h3", {}, k.rubrik),
       k.ingress && h("p", { class: "lead" }, k.ingress),
-      k.punkter?.length > 0 && h("ul", { class: "facts-list" }, k.punkter.map((x) => h("li", {}, x.text, x.kallor.map((n) => pill(p, n))))),
-      k.stycken.map((s) => h("p", { class: s.typ, title: TYP[s.typ] }, s.text, s.kallor.map((n) => pill(p, n)))))));
+      k.punkter?.length > 0 && h("section", { class: "part" }, h("h4", { class: "caps" }, "I korthet"),
+        h("ul", { class: "facts-list" }, k.punkter.map((x) => h("li", {}, x.text, x.kallor.map((n) => pill(p, n)))))),
+      // Stycken av samma slag samlas under en underrubrik: belagt, tiden och bygden, inlevelse.
+      k.stycken.reduce((groups, st) => (groups.at(-1)?.typ === st.typ ? groups.at(-1).list.push(st) : groups.push({ typ: st.typ, list: [st] }), groups), [])
+        .map((g) => h("section", { class: `part ${g.typ}` }, h("h4", { class: "caps" }, PART[g.typ] ?? TYP[g.typ]),
+          g.list.map((st) => h("p", { class: st.typ, title: TYP[st.typ] }, st.text, st.kallor.map((n) => pill(p, n)))))))));
 }
 
 async function renderStory() {
