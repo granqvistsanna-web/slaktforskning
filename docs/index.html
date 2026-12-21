@@ -186,6 +186,7 @@
   .slide { padding:var(--s-9) var(--s-13) var(--s-8); display:flex; flex-direction:column; animation:rise .5s var(--settle) both }
   .cover { padding-top:var(--s-13); padding-bottom:var(--s-13) }
   /* Släktbokens konventioner: sidhuvud med släktnamn och generation, spärrade versaler, löpande sidnummer */
+  .star { display:inline-block; width:.66em; height:.66em; margin:0 .45em; vertical-align:.02em; background:currentColor; opacity:.5; clip-path:polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%) }
   .caps { font:400 12px/1.4 var(--font-book); letter-spacing:.16em; text-transform:uppercase; color:var(--ink-4); font-variant-numeric:lining-nums }
   .rh { display:flex; justify-content:space-between; gap:var(--s-6); padding-bottom:var(--s-4); margin-bottom:var(--s-11); border-bottom:1px solid var(--hairline) }
   .rh b { font-weight:400; color:var(--ink-3) }
@@ -911,6 +912,9 @@ const pill = (p, n) => { const x = p?.kallor[n - 1]; return x && h("sup", {}, h(
 // Anans nummer enligt Kekulé: utgångspunkten är 1, en fars nummer är barnets gånger två, en mors därtill plus ett.
 const ana = (path) => path?.every(Boolean) ? path.reduce((n, k) => 2 * n + (k === "k" ? 1 : 0), 1) : null;
 const roman = (n) => [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].reduce((r, [v, l]) => { while (n >= v) { r += l; n -= v; } return r; }, "");
+// Avdelare i berättelsen: en liten fyruddig stjärna, ritad i CSS så att den inte beror på typsnittet.
+const star = () => h("span", { class: "star", "aria-hidden": "true" });
+const starJoin = (parts) => parts.flatMap((x, i) => (i ? [star(), x] : [x]));
 const initials = (name) => name.split(/\s+/).filter((w) => /^\p{Lu}/u.test(w)).slice(0, 2).map((w) => w[0]).join("");
 
 function portraitEl(k, p, size) {
@@ -929,7 +933,7 @@ function chapterSlide(k, info) {
   if (k.wikipedia) fetch(`https://sv.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(k.wikipedia)}`).then((r) => r.ok ? r.json() : null).then((w) => {
     const src = w?.thumbnail?.source;
     if (src) figs.prepend(fig(w.content_urls?.desktop?.page, h("img", { src, alt: w.title, loading: "lazy" }),
-      `${w.title} · Wikipedia`, w.extract?.match(/^.+?[.!?](\s|$)/)?.[0].trim() ?? w.description));
+      [w.title, star(), "Wikipedia"], w.extract?.match(/^.+?[.!?](\s|$)/)?.[0].trim() ?? w.description));
   }).catch(() => {});
   // Familjen: föräldrar, den eller de som personen fick barn med, och barnen. Barnet i linjen markeras.
   const kids = p ? children(p.id).sort((a, b) => (year(a.fodd.datum) ?? 9999) - (year(b.fodd.datum) ?? 9999)) : [];
@@ -950,7 +954,7 @@ function chapterSlide(k, info) {
       h("h2", { class: "who-title" },
         p && span(p) && h("span", { class: "era" }, span(p)),
         h("span", { class: "who-name" }, p?.namn ?? k.person)),
-      p && h("div", { class: "era-who" }, born && `Född ${born}`, born && " · ", h("button", { class: "linkish", onclick: () => showInTree(p.id) }, "Visa i trädet")),
+      p && h("div", { class: "era-who" }, born && `Född ${born}`, born && star(), h("button", { class: "linkish", onclick: () => showInTree(p.id) }, "Visa i trädet")),
       h("h3", {}, k.rubrik),
       k.ingress && h("p", { class: "lead" }, k.ingress),
       k.punkter?.length > 0 && h("ul", { class: "facts-list" }, k.punkter.map((x) => h("li", {}, x.text, x.kallor.map((n) => pill(p, n))))),
@@ -981,7 +985,7 @@ async function renderStory() {
   const cover = h("section", { class: "slide cover" },
     h("div", { class: `cover-hero ${drawn.length ? "" : "solo"}` },
       h("div", { class: "cover-text" },
-        h("div", { class: "caps" }, `${story.kapitel.length} generationer · ${lr.length ? `${lr[0].start}–${new Date().getFullYear()}` : ""}`),
+        h("div", { class: "caps" }, starJoin([`${story.kapitel.length} generationer`, lr.length && `${lr[0].start}–${new Date().getFullYear()}`].filter(Boolean))),
         h("h2", {}, t1),
         t2 && h("p", { class: "subtitle" }, t2[0].toUpperCase() + t2.slice(1)),
         h("p", { class: "lead" }, story.inledning),
@@ -1028,7 +1032,7 @@ async function renderStory() {
     h("nav", { class: "deck-nav", "aria-label": "Bildspel" },
       h("button", { class: "btn quiet sm", onclick: () => go(slide - 1), disabled: slide === 0, "aria-label": "Föregående" }, "←"),
       h("div", { class: "ticks" }, deck.map((d, i) => h("button", { "aria-label": d.label, title: d.label, "aria-current": i === slide ? "step" : null, onclick: () => go(i) }))),
-      h("span", { class: "count" }, h("b", {}, cur.label), cur.years ? ` ${cur.years}` : "", ` · ${slide + 1} / ${deck.length}`),
+      h("span", { class: "count" }, h("b", {}, cur.label), cur.years ? ` ${cur.years}` : "", star(), `${slide + 1} / ${deck.length}`),
       h("button", { class: "btn quiet sm", onclick: () => go(slide + 1), disabled: slide === deck.length - 1, "aria-label": "Nästa" }, "→"),
       h("button", { class: "btn quiet sm fs", onclick: () => setDeckFull(!deckFull), title: deckFull ? "Esc" : null }, deckFull ? "Stäng helskärm" : "Helskärm")));
 }
@@ -1065,7 +1069,7 @@ function lineChart(info, first, compact) {
       const path = info.get(r.id);
       return h("button", { class: "lrow", title: `${r.p.namn} ${span(r.p)}`, onclick: () => (ch >= 0 ? go(first + ch) : showInTree(r.id)) },
         h("span", { class: "lname" }, compact && portraitEl({ person: r.id }, r.p),
-          h("span", {}, h("b", {}, r.p.namn), !compact && h("small", {}, [path && (relation(path) ?? `Led ${path.length}`), span(r.p)].filter(Boolean).join(" · ")))),
+          h("span", {}, h("b", {}, r.p.namn), !compact && h("small", {}, starJoin([path && (relation(path) ?? `Led ${path.length}`), span(r.p)].filter(Boolean))))),
         h("span", { class: "ltrack" }, r.start != null && h("i", { class: [r.open && "open", r.guess && "guess"].filter(Boolean).join(" "),
           style: `left:${x(r.start)}%; width:${Math.max(0.8, x(r.end) - x(r.start))}%` })));
     }),
