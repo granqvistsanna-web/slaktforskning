@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Släktboken</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
 <link rel="stylesheet" href="https://granqvistsanna-web.github.io/pumice/tokens.css">
 <style>
   /* Pumice: tokens från https://granqvistsanna-web.github.io/pumice/tokens.css. Egna klassnamn undviker .bar och .hero. */
@@ -26,6 +26,9 @@
   :focus-visible { outline:2px solid var(--signal); outline-offset:2px }
   [hidden] { display:none !important }
   h1, h2, h3 { color:var(--ink); font-weight:500; margin:0 }
+  /* Boktypsnitt för rubriker och berättelsen, Inter för allt som är verktyg */
+  :root { --font-book:"Newsreader", Georgia, "Times New Roman", serif }
+  .intro h1, aside h2, .research h2, .login h2, .story :is(h2, h3, p, li) { font-family:var(--font-book); font-weight:400; letter-spacing:-.005em; font-optical-sizing:auto }
 
   /* Toppbar */
   .topbar { position:sticky; top:0; z-index:10; background:var(--frost); backdrop-filter:saturate(1.4) blur(12px); -webkit-backdrop-filter:saturate(1.4) blur(12px) }
@@ -41,7 +44,7 @@
 
   .page { margin:0 auto; padding:0 max(var(--gutter), env(safe-area-inset-left, 0px)) 96px }
   .intro { padding:var(--s-9) 0 var(--s-7); display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-7) }
-  .intro h1 { font-size:26px; line-height:1.08; letter-spacing:-.012em; text-wrap:balance }
+  .intro h1 { font-size:34px; line-height:1.05; letter-spacing:-.015em; text-wrap:balance }
   .intro p { margin:0; font-size:15px; line-height:1.55; color:var(--ink-4) }
   .intro b { font-weight:500; color:var(--ink) }
 
@@ -79,7 +82,7 @@
   #view-tree.wide { grid-template-columns:1fr }
   #view-tree.wide aside { display:none }
   aside.stage { padding:var(--s-9); position:sticky; top:calc(var(--h-topbar) + 12px); max-height:calc(100vh - var(--h-topbar) - 24px); overflow:auto }
-  aside h2 { font-size:26px; line-height:1.2; letter-spacing:-.01em; margin:var(--s-3) 0 var(--s-4) }
+  aside h2 { font-size:30px; line-height:1.12; letter-spacing:-.012em; margin:var(--s-3) 0 var(--s-4) }
   aside section { border-top:1px solid var(--hairline); margin-top:var(--s-8); padding-top:var(--s-7) }
   aside .rel { display:block; width:100%; text-align:left; background:none; border:0; padding:var(--s-3) var(--s-4); margin:0 calc(-1 * var(--s-4)); width:calc(100% + 2 * var(--s-4)); border-radius:var(--r-inner); cursor:pointer; transition:background var(--t-color) }
   aside .rel:hover { background:var(--wash) }
@@ -149,7 +152,7 @@
   /* Forskning */
   .research { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:var(--panel-gap); align-items:start }
   @media (max-width:900px) { .research { grid-template-columns:1fr } }
-  .research h2 { font-size:26px; line-height:1.2; letter-spacing:-.01em; margin:var(--s-3) 0 var(--s-4) }
+  .research h2 { font-size:30px; line-height:1.12; letter-spacing:-.012em; margin:var(--s-3) 0 var(--s-4) }
   .row { display:flex; gap:var(--s-6); align-items:end; margin-top:var(--s-7); flex-wrap:wrap }
   .row > div { flex:1; min-width:160px }
   .row label { display:block; margin-bottom:var(--s-3) }
@@ -165,27 +168,54 @@
   .report td, .report th { border:1px solid var(--hairline) }
   .error { color:var(--ember) }
 
-  /* Berättelse */
-  .story-tools { display:flex; flex-wrap:wrap; gap:var(--s-4); align-items:center; margin-bottom:var(--s-6) }
+  /* Berättelse: en boksida på vitt, verktygen i samma spalt ovanför */
+  .story-tools { max-width:720px; margin:0 auto var(--s-6); display:flex; flex-wrap:wrap; gap:var(--s-4); align-items:center }
   .story-tools .field { flex:1 1 260px; min-width:0 }
-  .story { max-width:720px; margin:0 auto; padding:var(--s-10) var(--s-9) }
-  .story > h2 { font-size:30px; line-height:1.15; letter-spacing:-.012em; text-wrap:balance }
-  .story h3 { font-size:21px; line-height:1.25; margin:var(--s-11) 0 var(--s-2); text-wrap:balance }
-  .story p { margin:var(--s-5) 0 0; font-size:16.5px; line-height:1.7; color:var(--ink) }
+  .story-tools #storyStatus:empty { display:none }
+  .story { max-width:720px; margin:0 auto; padding:var(--s-14) var(--s-13) var(--s-13); background:var(--bg); box-shadow:var(--ring), 0 30px 60px -40px rgba(var(--ink-rgb), .25); border-radius:var(--r-card) }
+  .story > h2 { font-size:44px; line-height:1.04; letter-spacing:-.02em; text-wrap:balance; margin:var(--s-5) 0 0 }
+  .story > .lead { font-size:21px; line-height:1.55; color:var(--ink-2); margin-top:var(--s-8) }
+  .story .chap { margin-top:var(--s-14); padding-top:var(--s-12); border-top:1px solid var(--hairline) }
+  .story .chap-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-5); font-size:13px; color:var(--ink-4) }
+  .story .chap-meta .linkish { font-weight:500; color:var(--ink) }
+  .story .chap-meta .yrs { font-variant-numeric:tabular-nums lining-nums }
+  .story h3 { font-size:30px; line-height:1.12; letter-spacing:-.015em; margin:var(--s-4) 0 0; text-wrap:balance }
+  .story p { margin:var(--s-6) 0 0; font-size:19px; line-height:1.65; color:var(--ink); text-wrap:pretty; hanging-punctuation:first }
   .story p.kontext { color:var(--ink-3) }
-  .story p.gestaltning { color:var(--ink-3); padding-left:var(--s-6); box-shadow:inset 2px 0 0 var(--rule) }
-  .story sup a { font-size:11px; text-decoration:none; color:var(--ink-4); padding:0 1px }
-  .story sup a:hover { color:var(--ink) }
-  .key { display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-7); margin:var(--s-6) 0 0; font-size:13px; color:var(--ink-4) }
-  .key i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; background:var(--ink) }
-  .key i.kontext { background:var(--ink-4) } .key i.gestaltning { background:none; box-shadow:inset 2px 0 0 var(--rule) }
-  .figs { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:var(--s-4); margin:var(--s-6) 0 0 }
+  .story p.gestaltning { color:var(--ink-3); padding-left:var(--s-8); box-shadow:inset 2px 0 0 var(--rule) }
+  .story sup { line-height:0 }
+  .story sup a { display:inline-block; min-width:17px; height:17px; padding:0 4px; margin-left:2px; border-radius:var(--r-pill); background:var(--wash); font:500 10.5px/17px var(--font-ui); text-align:center; text-decoration:none; color:var(--ink-3); vertical-align:3px; transition:background var(--t-color), color var(--t-color) }
+  .story sup a:hover { background:var(--ink); color:var(--on-ink) }
+  .key { display:flex; flex-wrap:wrap; gap:var(--s-2) var(--s-7); margin:var(--s-7) 0 0; font-size:13px; color:var(--ink-4) }
+  .key i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px; vertical-align:0; background:var(--ink) }
+  .key i.kontext { background:var(--ink-4) } .key i.gestaltning { width:2px; height:12px; border-radius:1px; background:var(--rule); vertical-align:-1px; margin-left:4px }
+  .figs { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:var(--s-4); margin:var(--s-8) 0 0 }
+  .figs:empty { display:none }
   .figs figure { margin:0 }
-  .figs img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:12px; background:var(--wash); display:block }
-  .figs figcaption { margin-top:6px; font-size:12.5px; line-height:1.45; color:var(--ink-4) }
-  .questions { margin-top:var(--s-11); padding-top:var(--s-8); border-top:1px solid var(--hairline) }
-  .questions li { margin:var(--s-4) 0; line-height:1.55 }
-  @media (max-width:640px) { .story { padding:var(--s-8) var(--s-6) } }
+  .figs a { display:block; border-radius:var(--r-inner); overflow:hidden; background:var(--wash) }
+  .figs img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; transition:scale .6s var(--settle) }
+  .figs a:hover img { scale:1.03 }
+  .figs figure:only-child img { aspect-ratio:16/9 }
+  .figs figcaption { margin-top:var(--s-3); font-size:12.5px; line-height:1.45; color:var(--ink-4) }
+  .questions { margin-top:var(--s-14); padding:var(--s-9) var(--s-9) var(--s-4); background:var(--surface); border-radius:var(--r-row) }
+  .questions h4 { margin:0 0 var(--s-2); font-size:13px; font-weight:500; color:var(--ink-3) }
+  .questions ul { list-style:none; padding:0; margin:0 }
+  .questions li { display:flex; align-items:baseline; justify-content:space-between; gap:var(--s-6); padding:var(--s-6) 0; border-top:1px solid var(--hairline); font-size:18px; line-height:1.45; color:var(--ink) }
+  .questions li:first-child { border-top:0 }
+  .questions li .more { flex:none; margin:0; font-family:var(--font-ui) }
+  .story-empty { max-width:720px; margin:0 auto; padding:var(--s-13) var(--s-11); text-align:center; border-radius:var(--r-card); background:var(--surface) }
+  .story-empty h2 { font-family:var(--font-book); font-weight:400; font-size:32px; line-height:1.1; letter-spacing:-.015em; margin-bottom:var(--s-4) }
+  .story-empty p { max-width:440px; margin:0 auto; color:var(--ink-3); line-height:1.6 }
+  @keyframes rise { from { opacity:0; translate:0 12px } }
+  .story > * { animation:rise .7s var(--settle) both; animation-delay:calc(var(--i, 0) * 60ms) }
+  @media (max-width:640px) {
+    .story { padding:var(--s-11) var(--s-8) var(--s-10); border-radius:var(--r-row) }
+    .story > h2 { font-size:34px } .story h3 { font-size:25px }
+    .story p { font-size:17.5px } .story > .lead { font-size:19px }
+    .story .chap { margin-top:var(--s-12); padding-top:var(--s-10) }
+    .questions li { flex-direction:column; gap:var(--s-2) }
+  }
+  @media (prefers-reduced-motion:reduce) { .story > * { animation:none } }
 
   /* Status i toppbaren */
   .live { margin-left:auto; height:32px; padding:0 14px; border:0; border-radius:var(--r-pill); background:var(--wash); color:var(--ink); font:500 13px/1 var(--font-ui); display:inline-flex; align-items:center; gap:var(--s-4); cursor:pointer; white-space:nowrap; transition:background var(--t-color), scale var(--t-press) var(--spring-soft) }
@@ -226,7 +256,7 @@
 
   /* Inloggning */
   .login { max-width:400px; margin:var(--s-13) auto; padding:var(--s-10); display:grid; gap:var(--s-6) }
-  .login h2 { font-size:26px }
+  .login h2 { font-size:32px; line-height:1.1 }
   footer { margin:0 auto; max-width:calc(var(--w-wide) + 2 * var(--gutter)); padding:0 var(--gutter) var(--s-11); font-size:13px; color:var(--ink-4) }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important } }
 </style>
@@ -739,9 +769,10 @@ async function renderStory() {
   const pick = $("storyTo").value || story?.linje?.[0] || line[0]?.[0];
   $("storyTo").replaceChildren(...line.map(([id, path]) => h("option", { value: id, selected: id === pick },
     `${P(id).namn}${span(P(id)) ? ` (${span(P(id))})` : ""} · ${relation(path) ?? `led ${path.length}`}`)));
+  $("story").className = story.kapitel ? "story" : "story-empty";
   if (!story.kapitel) {
-    $("story").replaceChildren(h("div", { class: "micro" }, "Ingen berättelse än"),
-      h("p", { class: "muted" }, "Välj en anfader och låt agenten skriva linjen från henne eller honom fram till dig, ett kapitel per generation. Det tar en till två minuter."));
+    $("story").replaceChildren(h("h2", {}, "Ingen berättelse än"),
+      h("p", {}, "Välj en anfader ovanför och låt agenten skriva linjen från henne eller honom fram till dig, ett kapitel per generation. Det tar en till två minuter."));
     return;
   }
   const chapter = (k) => {
@@ -754,24 +785,28 @@ async function renderStory() {
       const src = w?.thumbnail?.source;
       if (src) figs.prepend(h("figure", {}, h("a", { href: w.content_urls?.desktop?.page, target: "_blank", rel: "noopener" }, h("img", { src, alt: w.title, loading: "lazy" })), h("figcaption", {}, `${w.title} · Wikipedia`)));
     }).catch(() => {});
-    return [
+    const led = info.get(k.person)?.length;
+    return h("section", { class: "chap" },
+      p && h("div", { class: "chap-meta" },
+        h("button", { class: "linkish", onclick: () => showInTree(p.id) }, p.namn),
+        span(p) && h("span", { class: "yrs" }, span(p)),
+        led != null && h("span", {}, relation(info.get(k.person)) ?? `Led ${led}`)),
       h("h3", {}, k.rubrik),
-      p && h("div", { class: "muted small" }, h("button", { class: "linkish", onclick: () => showInTree(p.id) }, p.namn), span(p) ? ` · ${span(p)}` : ""),
       figs,
       k.stycken.map((s) => h("p", { class: s.typ, title: TYP[s.typ] }, s.text,
-        s.kallor.map((n) => { const x = p?.kallor[n - 1]; return x && h("sup", {}, h("a", x.url ? { href: x.url, target: "_blank", rel: "noopener", title: x.titel || x.referens } : { title: x.titel || x.referens }, `[${n}]`)); }))),
-    ];
+        s.kallor.map((n) => { const x = p?.kallor[n - 1]; return x && h("sup", {}, h("a", x.url ? { href: x.url, target: "_blank", rel: "noopener", title: x.titel || x.referens } : { title: x.titel || x.referens }, n)); }))));
   };
   $("story").replaceChildren(...[
     h("div", { class: "micro" }, `Skriven ${new Date(story.date).toLocaleDateString("sv-SE", { dateStyle: "long" })}`),
     h("h2", {}, story.titel),
     h("div", { class: "key" }, Object.entries(TYP).map(([k, v]) => h("span", {}, h("i", { class: k }), v))),
-    h("p", {}, story.inledning),
+    h("p", { class: "lead" }, story.inledning),
     story.kapitel.map(chapter),
-    story.fragor.length && h("section", { class: "questions" }, h("div", { class: "micro" }, "Det källorna inte berättar"),
+    story.fragor.length && h("section", { class: "questions" }, h("h4", {}, "Det källorna inte berättar"),
       h("ul", {}, story.fragor.map((f) => h("li", {}, f.fraga, " ",
         P(f.person) && h("button", { class: "linkish more", onclick: () => { $("question").value = `${f.fraga} Det gäller ${P(f.person).namn}${span(P(f.person)) ? ` (${span(P(f.person))})` : ""}.`; show("research"); $("question").focus(); } }, "Forska på detta"))))),
   ].flat(Infinity).filter(Boolean));
+  [...$("story").children].forEach((el, i) => el.style.setProperty("--i", Math.min(i, 8)));
 }
 
 $("storyWrite").onclick = async () => {
