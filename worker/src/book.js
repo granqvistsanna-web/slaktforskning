@@ -75,3 +75,18 @@ export function nextGap(book, now = Date.now()) {
   }
   return null;
 }
+
+// Vägen från utgångspunkten till en anfader, bara via föräldrar: [root, …, anfader], eller null.
+export function pathTo(book, id) {
+  const prev = new Map([[book.root, null]]), queue = [book.root];
+  while (queue.length) {
+    const cur = queue.shift();
+    if (cur === id) {
+      const path = [];
+      for (let x = id; x != null; x = prev.get(x)) path.unshift(x);
+      return path;
+    }
+    for (const f of book.persons[cur]?.foraldrar ?? []) if (book.persons[f] && !prev.has(f)) { prev.set(f, cur); queue.push(f); }
+  }
+  return null;
+}

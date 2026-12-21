@@ -1,6 +1,6 @@
 // Kör: node book.test.mjs
 import assert from "node:assert/strict";
-import { emptyBook, merge, nextGap } from "./src/book.js";
+import { emptyBook, merge, nextGap, pathTo } from "./src/book.js";
 
 const book = emptyBook();
 let r = merge(book, {
@@ -47,3 +47,12 @@ console.log("ok");
   assert.equal(nextGap(b).id, "morfar");                    // gammal körning räknas inte
   console.log("ok nextGap");
 }
+
+// pathTo: vägen från utgångspunkten till en anfader
+{
+  const b = { root: "a", persons: { a: { foraldrar: ["b", "c"] }, b: { foraldrar: [] }, c: { foraldrar: ["d"] }, d: { foraldrar: [] }, x: { foraldrar: [] } } };
+  assert.deepEqual(pathTo(b, "d"), ["a", "c", "d"]);
+  assert.deepEqual(pathTo(b, "a"), ["a"]);
+  assert.equal(pathTo(b, "x"), null);
+}
+console.log("pathTo ok");

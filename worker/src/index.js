@@ -1,6 +1,6 @@
 // Mellanhand mellan sidan och Managed Agents. Håller API-nyckeln, lösenordet och släktboken.
 import Anthropic from "@anthropic-ai/sdk";
-import { emptyBook, merge, nextGap } from "./book.js";
+import { emptyBook, merge, nextGap, pathTo } from "./book.js";
 
 const RUBRIC = `- rapport.md finns i /mnt/session/outputs/ och är skriven på svenska.
 - Rapporten har delarna Sammanfattning, Personer, Släktträd, Källor och belägg samt Luckor och nästa steg.
@@ -29,6 +29,84 @@ Ta med varje person du hittat eller har ny information om. En person ser ut så 
 const WEEKLY_USD = 20; // nattjobbets tak per rullande vecka
 const NIGHT_RUN_USD = 5; // största budget för en nattkörning
 const BETA = ["managed-agents-2026-04-01"];
+
+// Berättelsen: en anfaderslinje från utgångspunkten till vald anfader, ett kapitel per generation.
+const STORY_PROMPT = `Du skriver en släktberättelse på svenska för en privat släktbok. Du får en anfaderslinje, från den äldsta anfadern fram till utgångspunkten, med allt släktboken vet om varje person: datum, orter, källor (numrerade per person) och anteckningar.
+
+Skriv ett kapitel per person, äldst först. Varje kapitel börjar i en konkret scen eller ett föremål ur källorna (ett husförhör, en flyttattest, en bouppteckning, ett torp) och rör sig sedan mellan det belagda och vad som hände i bygden och tiden (missväxt, emigration, bruk, industri, krig, sjukdomar).
+
+Varje stycke har en typ, och typerna får aldrig blandas i samma stycke:
+- "belagt": bara det som står i personens uppgifter och källor. Ange källornas nummer i kallor. Hitta aldrig på datum, orter, yrken eller namn.
+- "kontext": allmän historia om orten, länet eller tiden som du är säker på. Inga påståenden om personen själv.
+- "gestaltning": inlevelse i hur det kan ha varit. Skriv i möjlighetsform ("kanske", "hon kan ha") så att läsaren aldrig tror att det är belagt.
+
+Låt luckorna synas: säg i texten vad källorna inte berättar (en saknad far, ett namnbyte, ett år utan spår). Samla dem också i fragor som konkreta forskningsfrågor.
+För personer märkta "mojlig" eller "motstridig": skriv att uppgiften är osäker.
+Utgångspunkten kan vara en levande person: skriv kort om henne eller honom och bara det som står i uppgifterna.
+wikipedia: titeln på en svensk Wikipedia-artikel om kapitlets socken, församling eller ort (till exempel "Romelanda socken"), eller null om du inte vet en som finns.
+Skriv enkelt och varmt, utan klyschor och utan överdrifter.`;
+
+const STORY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["titel", "inledning", "kapitel", "fragor"],
+  properties: {
+    titel: { type: "string" },
+    inledning: { type: "string" },
+    kapitel: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["person", "rubrik", "wikipedia", "stycken"],
+        properties: {
+          person: { type: "string" },
+          rubrik: { type: "string" },
+          wikipedia: { type: ["string", "null"] },
+          stycken: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["typ", "text", "kallor"],
+              properties: {
+                typ: { type: "string", enum: ["belagt", "kontext", "gestaltning"] },
+                text: { type: "string" },
+                kallor: { type: "array", items: { type: "integer" } },
+              },
+            },
+          },
+        },
+      },
+    },
+    fragor: {
+      type: "array",
+      items: { type: "object", additionalProperties: false, required: ["person", "fraga"], properties: { person: { type: "string" }, fraga: { type: "string" } } },
+    },
+  },
+};
+
+async function writeStory(env, ancestor) {
+  const book = await load(env);
+  const line = pathTo(book, ancestor);
+  if (!line) return null;
+  const people = line.reverse().map((id) => {
+    const { fran, ...p } = book.persons[id];
+    return { ...p, kallor: p.kallor.map((k, i) => ({ nr: i + 1, ...k })) };
+  });
+  const msg = await client(env).messages
+    .stream({
+      model: "claude-opus-5-5",
+      max_tokens: 32000,
+      system: STORY_PROMPT,
+      messages: [{ role: "user", content: `Släkten: ${book.titel ?? ""}\n\nAnfaderslinjen, äldst först:\n\n${JSON.stringify(people)}` }],
+      output_config: { format: { type: "json_schema", schema: STORY_SCHEMA } },
+    })
+    .finalMessage();
+  const story = { ...JSON.parse(msg.content.find((b) => b.type === "text").text), linje: people.map((p) => p.id), date: Date.now() };
+  await env.BOOK.put("story", JSON.stringify(story));
+  return story;
+}
 
 const client = (env) => new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 const load = async (env) => (await env.BOOK.get("book", "json")) ?? emptyBook();
@@ -154,6 +232,13 @@ export default {
       if (req.method === "GET" && route === "book") {
         const book = await load(env);
         return json({ ...book, night: { next: nextGap(book)?.id ?? null, spent: weekSpent(book), limit: WEEKLY_USD } });
+      }
+
+      if (req.method === "GET" && route === "story") return json((await env.BOOK.get("story", "json")) ?? {});
+
+      if (req.method === "POST" && route === "story" && id) {
+        const story = await writeStory(env, id);
+        return story ? json(story) : json({ error: "Personen finns inte i trädet bakåt från utgångspunkten" }, 404);
       }
 
       if (req.method === "POST" && route === "root" && id) {
