@@ -282,6 +282,12 @@ export default {
 
       if (req.method === "GET" && route === "story") return json((await env.BOOK.get("story", "json")) ?? {});
 
+      // Kartan är en färdig sida med släktdata i sig. Den ligger därför i KV bakom lösenordet, aldrig i repot.
+      if (req.method === "GET" && route === "map") {
+        const html = await env.BOOK.get("map");
+        return html ? new Response(html, { headers: { ...cors, "Content-Type": "text/html; charset=utf-8" } }) : json({ error: "Ingen karta än" }, 404);
+      }
+
       if (req.method === "POST" && route === "story" && id) {
         const story = await writeStory(env, id);
         return story ? json(story) : json({ error: "Personen finns inte i trädet bakåt från utgångspunkten" }, 404);

@@ -46,6 +46,9 @@
   @media (max-width:640px) { .topbar-in { gap:var(--s-4) } .mark span { display:none } .seg button { padding:0 10px } }
 
   .page { margin:0 auto; padding:0 max(var(--gutter), env(safe-area-inset-left, 0px)) 96px }
+  #app:has(#view-map:not([hidden])) .intro { display:none }
+  .page:has(#view-map:not([hidden])) { padding-bottom:16px }
+  .map-frame { display:block; width:100%; height:calc(100dvh - var(--h-topbar) - 32px); min-height:480px; margin-top:16px; border:0 }
   .intro { padding:var(--s-9) 0 var(--s-7); display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-7) }
   .intro h1 { font-size:34px; line-height:1.05; letter-spacing:-.015em; text-wrap:balance }
   .intro p { margin:0; font-size:15px; line-height:1.55; color:var(--ink-4) }
@@ -401,6 +404,7 @@
       <button data-view="sources" aria-pressed="false">Källor</button>
       <button data-view="research" aria-pressed="false">Forskning</button>
       <button data-view="story" aria-pressed="false">Berättelse</button>
+      <button data-view="map" aria-pressed="false">Karta</button>
     </nav>
     <button class="live" id="live" hidden><i></i><span>Forskar</span></button>
     <a class="tools-link" href="https://granqvistsanna-web.github.io/">Verktyg</a>
@@ -502,6 +506,11 @@
         <div class="micro">Forskningslogg</div>
         <div id="runList" style="margin-top:8px"></div>
       </div>
+    </section>
+
+    <section id="view-map" hidden>
+      <iframe class="stage map-frame" id="mapFrame" title="Släkten på kartan" allow="fullscreen"></iframe>
+      <p class="error" id="mapError" hidden></p>
     </section>
 
     <section id="view-story" hidden>
@@ -1133,12 +1142,20 @@ $("storyWrite").onclick = async () => {
   } finally { b.disabled = false; }
 };
 
+// ---------- Karta ----------
+// Kartsidan hämtas bakom lösenordet och visas i en ram, så att släktdatan aldrig ligger öppet på sajten.
+async function renderMap() {
+  const f = $("mapFrame"); if (f.src) return;
+  try { f.src = URL.createObjectURL(new Blob([await api("/map")], { type: "text/html" })); $("mapError").hidden = true; }
+  catch (err) { $("mapError").textContent = err.message; $("mapError").hidden = false; }
+}
+
 // ---------- Navigering ----------
 function show(view) {
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-pressed", b.dataset.view === view);
   document.querySelector(`#tabs [data-view=${view}]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }); // mobil: aktiv flik syns
   for (const s of document.querySelectorAll("main section[id^=view-]")) s.hidden = s.id !== `view-${view}`;
-  ({ tree: renderTree, people: renderPeople, sources: renderSources, research: renderRuns, story: renderStory })[view]();
+  ({ tree: renderTree, people: renderPeople, sources: renderSources, research: renderRuns, story: renderStory, map: renderMap })[view]();
   renderDetail();
 }
 document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => show(b.dataset.view)));
