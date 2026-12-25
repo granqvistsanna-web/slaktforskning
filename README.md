@@ -7,6 +7,7 @@ En agent på Claude Managed Agents som släktforskar på egen hand i öppna käl
 - `worker/src/index.js`: Cloudflare Worker som håller API-nyckeln, lösenordet och släktboken (i KV, aldrig i repot).
 - `worker/src/book.js`: hur agentens fynd läggs in i släktboken. Test: `node worker/book.test.mjs`.
 - `docs/index.html`: sidan (GitHub Pages från `docs/`).
+- Fliken Karta visar en färdig kartsida som ligger i KV under nyckeln `map` (släktdatan finns i sidan, så den får aldrig in i repot). Byt ut den med `npx wrangler kv key put map --path <fil> --namespace-id <id> --remote`.
 
 ## Kom igång
 
