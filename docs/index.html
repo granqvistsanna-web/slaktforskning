@@ -49,6 +49,10 @@
   #app:has(#view-map:not([hidden])) .intro { display:none }
   .page:has(#view-map:not([hidden])) { padding-bottom:16px }
   .map-frame { display:block; width:100%; height:calc(100dvh - var(--h-topbar) - 32px); min-height:480px; margin-top:16px; border:0 }
+  @media (max-width:640px) { /* mobil: kartan går kant i kant och fyller skärmen under flikarna */
+    #mapFrame { width:100vw; margin:8px calc(-1 * var(--gutter)) 0; border-radius:0; height:calc(100dvh - var(--h-topbar) - 8px) }
+    .page:has(#view-map:not([hidden])) { padding-bottom:0 }
+  }
   .intro { padding:var(--s-9) 0 var(--s-7); display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s-2) var(--s-7) }
   .intro h1 { font-size:34px; line-height:1.05; letter-spacing:-.015em; text-wrap:balance }
   .intro p { margin:0; font-size:15px; line-height:1.55; color:var(--ink-4) }
